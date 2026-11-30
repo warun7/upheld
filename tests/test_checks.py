@@ -151,3 +151,13 @@ def test_auto_picks_the_judge_only_when_it_can_run_well(monkeypatch):
 
     monkeypatch.setattr(importlib.util, "find_spec", lambda name: None if name == "llama_cpp" else object())
     assert verify.default_verifier() == "ensemble"
+
+
+def test_missing_entities_does_not_accept_a_common_head_word():
+    # "university" and "trial" appear on nearly every page, so they can't vouch for the whole name.
+    assert missing_entities("Harvard University led the study.", "A university study led by a team.") == ["Harvard University"]
+    assert missing_entities("In the STEP 1 trial, results held.", "A trial of the drug showed results.") == ["STEP 1"]
+
+
+def test_missing_entities_matches_a_possessive_in_the_source():
+    assert missing_entities("The entrance to the World's Fair.", "the entrance to the world's fair.") == []

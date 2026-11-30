@@ -262,7 +262,13 @@ class GraniteJudgeVerifier:
         chunks = _word_chunks(passages, self.CHUNK_WORDS)
         # Held for the whole call, so another thread can't evict the chunks these claims share.
         with self._lock:
-            return [SupportResult(round(max(self._grounded(chunk, answer[s:e]) for chunk in chunks), 3)) for s, e in claims]
+            # Chunk outer, claim inner: consecutive calls then share one chunk's cached prompt prefix.
+            # Claim outer would alternate between chunks on every call and evict the cache each time.
+            best = [0.0] * len(claims)
+            for chunk in chunks:
+                for i, (s, e) in enumerate(claims):
+                    best[i] = max(best[i], self._grounded(chunk, answer[s:e]))
+            return [SupportResult(round(b, 3)) for b in best]
 
     def _grounded(self, document: str, claim: str) -> float:
         prompt = self.tokenizer.apply_chat_template(
