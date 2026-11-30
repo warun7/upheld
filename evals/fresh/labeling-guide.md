@@ -6,7 +6,8 @@ Each item is one claim from an AI search answer and one page the answer cited fo
 
 - `supported`: the page states everything the claim says (paraphrase and small rounding are fine; a well-known alias is fine, e.g. a drug's brand name for its code name).
 - `partial`: the page backs some of the claim but not all of it.
-- `unsupported`: the page backs none of it, contradicts it, or is about something else.
+- `unsupported`: the page backs none of it, or is about something else.
+- `contradicted`: the page says the opposite of the claim.
 - `cant_judge`: you cannot read enough of the page (paywall, 404, block page you cannot get past) to judge.
 
 Be strict, the same way for every item:
@@ -17,7 +18,7 @@ Be strict, the same way for every item:
 | Claim joins two facts and the page has only one | partial |
 | Claim adds a cause, comparison or conclusion the page doesn't state | partial |
 | Page is about a different drug, trial, company, person or year | unsupported |
-| Page says the opposite | unsupported |
+| Page says the opposite | contradicted |
 | Claim is true, but this page doesn't say it | unsupported |
 | Page covers the topic but has none of the claim's specific figures | unsupported |
 | Paywalled article whose abstract covers the claim | judge from the abstract |
@@ -41,7 +42,7 @@ Fetch each page once and label every item that cites it.
 Write a JSON array with one object per input item, in input order, to the output path you were given:
 
 ```json
-{"id": "...", "label": "supported|partial|unsupported|cant_judge", "quote": "...", "read_from": "passages", "note": "..."}
+{"id": "...", "label": "supported|partial|unsupported|contradicted|cant_judge", "quote": "...", "read_from": "passages", "note": "..."}
 ```
 
 - `quote`: for `supported` or `partial`, the exact words from the page (copied verbatim, at most 300 characters) that back the claim; otherwise an empty string.

@@ -2,6 +2,7 @@
 
     uv run python evals/fresh/label.py prepare                        # audit every answer (fetches cited pages); resumable
     uv run python evals/fresh/label.py label                          # label citations one at a time; resumable
+    uv run python evals/fresh/label.py label --queue PATH             # in the order of a JSON list of ids (gold.py spotcheck-queue)
     uv run python evals/fresh/label.py scoreboard                     # per-provider results -> scoreboard.md
 
 `prepare` turns every (claim, cited source) pair into an item with the
@@ -17,7 +18,8 @@ page ([o]) whenever the passages don't settle it: retrieval can miss.
 Labels:
   s  supported    the cited page backs everything the claim says
   p  partial      it backs some of the claim; counted as unsupported, as in AttributionBench
-  u  unsupported  it doesn't back the claim, or contradicts it
+  u  unsupported  it doesn't back the claim
+  c  contradicted the cited page says the opposite of the claim; counted as unsupported
   x  can't judge  the page is unreadable, paywalled or gone
 
 labeling-guide.md has the edge cases. Claude subagents labeled with the same guide
@@ -50,7 +52,7 @@ LABELS = HERE / "labels.jsonl"
 # Labels from Claude Sonnet 5.5 subagents following labeling-guide.md, blinded to the provider and upheld's verdict.
 MODEL_LABELS = HERE / "labels-claude.jsonl"
 SCOREBOARD = HERE / "scoreboard.md"
-CHOICES = {"s": "supported", "p": "partial", "u": "unsupported", "x": "cant_judge"}
+CHOICES = {"s": "supported", "p": "partial", "u": "unsupported", "c": "contradicted", "x": "cant_judge"}
 FLAGGED = {Verdict.UNSUPPORTED, Verdict.WRONG_ENTITY, Verdict.SOURCE_MISSING}
 
 console = Console()
@@ -113,11 +115,15 @@ def label_order(items: list[dict], done: set[str]) -> list[dict]:
     return order
 
 
-def label() -> None:
+def label(queue: Path | None = None) -> None:
     items = [json.loads(line) for line in ITEMS.read_text().splitlines()]
     done = {json.loads(line)["id"] for line in LABELS.read_text().splitlines()} if LABELS.exists() else set()
-    todo = label_order(items, done)
-    console.print(f"{len(done)} labeled, {len(todo)} to go. Keys: s supported, p partial, u unsupported, x can't judge, o open page, q quit\n")
+    if queue:
+        by_id = {i["id"]: i for i in items}
+        todo = [by_id[i] for i in json.loads(queue.read_text()) if i not in done]
+    else:
+        todo = label_order(items, done)
+    console.print(f"{len(done)} labeled, {len(todo)} to go. Keys: s supported, p partial, u unsupported, c contradicted, x can't judge, o open page, q quit\n")
     for n, item in enumerate(todo, 1):
         passages = "\n\n".join(f"[dim]passage {k}[/] {p}" for k, p in enumerate(item["passages"], 1)) or "[dim](no readable text)[/]"
         console.print(
@@ -172,10 +178,10 @@ def scoreboard() -> None:
         labeled = [labels[r["id"]] for r in rows if r["id"] in labels]
         counts = Counter(labeled)
         dead = sum(r["source_status"] in ("likely_fabricated", "link_rot") for r in rows)
-        pct = lambda k: f"{counts[k] / len(labeled):.0%}" if labeled else "-"  # noqa: E731
+        pct = lambda *kinds: f"{sum(counts[k] for k in kinds) / len(labeled):.0%}" if labeled else "-"  # noqa: E731
         models = ", ".join(sorted({r["model"] for r in rows}))
         lines.append(
-            f"| {provider} | {models} | {len(labeled)} | {pct('supported')} | {pct('partial')} | {pct('unsupported')} | {pct('cant_judge')} | {dead}/{len(rows)} |"
+            f"| {provider} | {models} | {len(labeled)} | {pct('supported')} | {pct('partial')} | {pct('unsupported', 'contradicted')} | {pct('cant_judge')} | {dead}/{len(rows)} |"
         )
 
     # How well upheld agrees with the human labels. Partial counts as unsupported.
@@ -209,13 +215,14 @@ def main() -> None:
     p.add_argument("--verifier", default="ensemble", choices=["ensemble", "minicheck", "lettuce", "lexical"])
     p.add_argument("--threshold", type=float, default=None)
     p.add_argument("--device", default=None)
-    sub.add_parser("label")
+    p = sub.add_parser("label")
+    p.add_argument("--queue", type=Path, default=None, help="a JSON list of item ids to label, in that order")
     sub.add_parser("scoreboard")
     args = parser.parse_args()
     if args.command == "prepare":
         prepare(args.verifier, args.threshold, args.device)
     elif args.command == "label":
-        label()
+        label(args.queue)
     else:
         scoreboard()
 
