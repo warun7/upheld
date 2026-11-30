@@ -14,12 +14,20 @@ from the copy Claude read (an archive or the paper's abstract), else the
 labelers get only the passages and may answer can't judge.
 
     uv run python evals/fresh/crosscheck.py sample           # 150 ids, stratified by provider and Claude's label
+    uv run python evals/fresh/crosscheck.py sample --all     # every labeled id (the consensus run)
     uv run python evals/fresh/crosscheck.py pages            # fetch each sampled page once -> pages/ (not committed)
-    uv run python evals/fresh/crosscheck.py label gpt        # or gemini; resumable
+    uv run python evals/fresh/crosscheck.py label gpt        # or gemini, or claude-fresh; resumable
     uv run python evals/fresh/crosscheck.py report           # -> crosscheck.md
 
-Labels go to labels-gpt.jsonl and labels-gemini.jsonl, in the format of
-labels-claude.jsonl, and each raw response to raw/.
+Labels go to labels-gpt.jsonl, labels-gemini.jsonl and labels-claude-fresh.jsonl,
+in the format of labels-claude.jsonl, and each raw response to raw/. claude-fresh
+is Claude run through the same prompt and page text as the other two; the
+subagent labels in labels-claude.jsonl used a different prompt and browsed for
+themselves, so they are not one of the three consensus labelers.
+
+A quote that isn't on the page (or in the passages) rejects that label. It is
+written to labels-rejected.jsonl and asked again on the next run, once; a second
+rejection leaves the item unlabeled by that labeler.
 """
 
 import argparse
@@ -57,8 +65,13 @@ BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) AppleWebKit/537.36 (K
 LABELERS = {
     "gpt": ("gpt-6-luna", "Codex CLI, reasoning effort high"),
     "gemini": ("gemini-4-argon-high", "Antigravity CLI"),
+    # Claude, through the same prompt and page text as the other two. Print mode, no tools, empty working directory.
+    "claude-fresh": ("claude-sonnet-5-5", "claude CLI, print mode"),
 }
-LABELS = ("supported", "partial", "unsupported", "cant_judge")
+REJECTED = HERE / "labels-rejected.jsonl"
+# A label whose quote isn't on the page is asked again once; after this many rejections the item is left unlabeled.
+MAX_REJECTIONS = 2
+LABELS = ("supported", "partial", "unsupported", "contradicted", "cant_judge")
 
 SCHEMA = {
     "type": "object",
@@ -102,7 +115,7 @@ Everything you need is in this message. Do not use any tools: no web search, no 
 Return {{"labels": [...]}} with one object per item, in input order:
 
 - `id`: the item's id.
-- `label`: supported, partial, unsupported or cant_judge.
+- `label`: supported, partial, unsupported, contradicted or cant_judge.
 - `quote`: for `supported` or `partial`, the exact words from the page or passages (copied verbatim, at most 300 characters) that back the claim; otherwise an empty string.
 - `read_from`: "passages" if the passages settled it, otherwise "page".
 - `note`: at most 20 words, saying what is missing or wrong for `partial` and `unsupported`; otherwise an empty string.
@@ -133,9 +146,14 @@ def _page_path(url: str) -> Path:
     return PAGES / f"{hashlib.sha1(url.encode()).hexdigest()[:16]}.json"
 
 
-def sample() -> None:
-    """Proportional to each (provider, Claude label) cell, so the sample mirrors the benchmark."""
+def sample(everything: bool = False) -> None:
+    """Proportional to each (provider, Claude label) cell, so the sample mirrors the benchmark; or every labeled id."""
     items, claude = _items(), _labels("claude")
+    if everything:
+        ids = sorted(i for i in claude if i in items)
+        SAMPLE.write_text(json.dumps(ids, indent=0) + "\n")
+        print(f"{len(ids)} ids in {SAMPLE}")
+        return
     cells: dict[tuple[str, str], list[str]] = defaultdict(list)
     for i in sorted(claude):
         cells[(items[i]["provider"], claude[i]["label"])].append(i)
@@ -295,7 +313,26 @@ def ask_agy(prompt: str, model: str) -> tuple[str, dict]:
     return result["response"], {"events": events}
 
 
-ASK = {"gpt": ask_codex, "gemini": ask_agy}
+def ask_claude(prompt: str, model: str) -> tuple[str, dict]:
+    with tempfile.TemporaryDirectory() as tmp:
+        # No tools, an empty directory, and no session saved: the prompt is the only input.
+        r = subprocess.run(
+            ["claude", "-p", "--model", model, "--output-format", "json", "--json-schema", json.dumps(SCHEMA),
+             "--tools", "", "--no-session-persistence", "--disable-slash-commands"],
+            input=prompt, capture_output=True, text=True, timeout=TIMEOUT, cwd=tmp,
+        )  # fmt: skip
+    # The CLI prints its error as the JSON envelope on stdout, so read that before judging the exit code.
+    try:
+        envelope = json.loads(r.stdout)
+    except json.JSONDecodeError:
+        raise RuntimeError(f"claude exited {r.returncode}: {(r.stderr or r.stdout).strip()[-300:]}") from None
+    if r.returncode or envelope.get("is_error") or envelope.get("subtype") not in (None, "success"):
+        raise RuntimeError(f"claude did not finish (exit {r.returncode}): {str(envelope.get('result'))[:300]}")
+    response = json.dumps(envelope["structured_output"]) if envelope.get("structured_output") else envelope["result"]
+    return response, {"envelope": envelope}
+
+
+ASK = {"gpt": ask_codex, "gemini": ask_agy, "claude-fresh": ask_claude}
 
 
 def _parse(response: str, batch: list[dict]) -> list[dict]:
@@ -309,10 +346,26 @@ def _parse(response: str, batch: list[dict]) -> list[dict]:
     return rows
 
 
+def _normalize(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[‘’“”]", "'", text)).strip().lower()
+
+
+def _quote_found(item: dict, quote: str) -> bool:
+    """Every fragment of the quote (split at an ellipsis) appears in the passages or the fetched page."""
+    haystack = _normalize(" ".join(item["passages"]) + " " + _page(item["url"])["text"])
+    fragments = [f for f in (_normalize(f.strip(" .")) for f in re.split(r"\.\.\.|…", quote)) if f]
+    return bool(fragments) and all(f in haystack for f in fragments)
+
+
+def _rejections(labeler: str) -> Counter:
+    return Counter(r["id"] for r in _read_jsonl(REJECTED) if r["labeler"] == labeler)
+
+
 def label(labeler: str, limit: int | None) -> None:
     items = _items()
     out = HERE / f"labels-{labeler}.jsonl"
-    done = set(_labels(labeler))
+    rejected = _rejections(labeler)
+    done = set(_labels(labeler)) | {i for i, n in rejected.items() if n >= MAX_REJECTIONS}
     todo = [items[i] for i in json.loads(SAMPLE.read_text()) if i not in done]
     model, via = LABELERS[labeler]
     RAW.mkdir(exist_ok=True)
@@ -331,11 +384,21 @@ def label(labeler: str, limit: int | None) -> None:
             continue
         at = datetime.now(UTC).isoformat(timespec="seconds")
         fields = ("id", "label", "quote", "read_from", "note")
-        with out.open("a") as f:
+        kept, refused = [], []
+        for r in rows:
             # The guide caps quotes at 300 characters; not every labeler keeps to it.
-            f.write("".join(json.dumps({k: r[k] for k in fields} | {"quote": r["quote"][:300], "by": f"{model} ({via})", "at": at}) + "\n" for r in rows))
+            row = {k: r[k] for k in fields} | {"quote": r["quote"][:300], "by": f"{model} ({via})", "at": at}
+            if row["label"] in ("supported", "partial") and not _quote_found(items[r["id"]], row["quote"]):
+                refused.append(row | {"labeler": labeler, "reason": "quote not on the page or in the passages"})
+            else:
+                kept.append(row)
+        with out.open("a") as f:
+            f.write("".join(json.dumps(row) + "\n" for row in kept))
+        if refused:
+            with REJECTED.open("a") as f:
+                f.write("".join(json.dumps(row) + "\n" for row in refused))
         seconds = (datetime.now(UTC) - started).total_seconds()
-        print(f"batch {key}: {len(rows)} labeled in {seconds:.0f}s ({len(prompt):,} chars) " + str(dict(Counter(r["label"] for r in rows))), flush=True)
+        print(f"batch {key}: {len(kept)} labeled, {len(refused)} rejected for a missing quote, in {seconds:.0f}s ({len(prompt):,} chars) " + str(dict(Counter(r["label"] for r in rows))), flush=True)
 
 
 def _kappa(pairs: list[tuple[str, str]]) -> float:
@@ -349,10 +412,6 @@ def _kappa(pairs: list[tuple[str, str]]) -> float:
 def _binary(label: str) -> str | None:
     """Supported or not, as in the scoreboard: partial counts as unsupported, and can't judge drops out."""
     return None if label == "cant_judge" else "supported" if label == "supported" else "not supported"
-
-
-def _normalize(text: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"[‘’“”]", "'", text)).strip().lower()
 
 
 def report() -> None:
@@ -469,7 +528,8 @@ def report() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("sample")
+    p = sub.add_parser("sample")
+    p.add_argument("--all", action="store_true", help="every labeled id, not the 150-id sample")
     sub.add_parser("pages")
     p = sub.add_parser("label")
     p.add_argument("labeler", choices=list(LABELERS))
@@ -477,7 +537,7 @@ def main() -> None:
     sub.add_parser("report")
     args = parser.parse_args()
     if args.command == "sample":
-        sample()
+        sample(args.all)
     elif args.command == "pages":
         pages()
     elif args.command == "label":
