@@ -56,12 +56,18 @@ def named_entities(claim: str) -> list[str]:
 
 
 def _present(entity: str, source_text: str) -> bool:
-    haystack = source_text.lower()
+    # named_entities drops possessives ("World's Fair" -> "World Fair"), so drop them from the source too.
+    haystack = re.sub(r"['‘’]s\b", "", source_text.lower())
     if entity.lower() in haystack:
         return True
-    # Accept the head word for multi-word names ("Marie Curie" -> "Curie").
+    # Accept the head word for multi-word names ("Marie Curie" -> "Curie"), but only a rare one. A common word
+    # like "university" or "trial" is on nearly every page, so "Harvard University" would always pass.
     last = entity.split()[-1].lower()
-    return len(last) > 3 and re.search(rf"\b{re.escape(last)}\b", haystack) is not None
+    return (
+        len(last) > 3
+        and zipf_frequency(last, "en") < COMMON_ZIPF
+        and re.search(rf"\b{re.escape(last)}\b", haystack) is not None
+    )
 
 
 def missing_entities(claim: str, source_text: str) -> list[str]:

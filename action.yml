@@ -1,6 +1,6 @@
 # Use from a workflow:
 #   - uses: actions/checkout@v7
-#   - uses: warun7/upheld@v0.6.0
+#   - uses: warun7/upheld@v0.7.1
 #     with:
 #       files: answers/**/*.md
 # It installs upheld from this same checkout, so the action and the package are always the same version.
