@@ -136,6 +136,11 @@ const CELLS: { verdict: Verdict; sample: ReactNode[]; note: string }[] = [
     note: "Reads as supported, but the name never appears in the source.",
   },
   {
+    verdict: "misattributed",
+    sample: ["", "Its lifts were built by Otis", " [2]"],
+    note: "Source [2] doesn't back it, but [1], which the answer also cites, does.",
+  },
+  {
     verdict: "source_missing",
     sample: ["", "Repainted every three years", " [2]"],
     note: "404, and the Wayback Machine never saw the page.",
@@ -158,7 +163,7 @@ export function Verdicts() {
   return (
     <Section>
       <div className="grid grid-cols-1 gap-6 px-5 py-16 sm:px-8 md:py-20 lg:grid-cols-2 lg:items-end lg:px-12">
-        <h2 className="display text-4xl leading-[1.02] md:text-[3.25rem]">Six verdicts, each one specific</h2>
+        <h2 className="display text-4xl leading-[1.02] md:text-[3.25rem]">Seven verdicts, each one specific</h2>
         <p className="max-w-[48ch] text-lg leading-relaxed text-ink-2 lg:justify-self-end">
           Every citation gets one. A claim keeps the best verdict among its citations. Each mark reads without color too: fill, wave, strike or dashes.
         </p>

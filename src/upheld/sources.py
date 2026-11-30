@@ -15,6 +15,7 @@ import socket
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from importlib.metadata import version
 from io import BytesIO
 from typing import Literal
 from urllib.parse import urlparse
@@ -27,7 +28,7 @@ from upheld.models import LinkStatus, Source
 
 # Some sites (Wikipedia included) reject generic agents, so deployments should
 # set this to include a project URL or contact address.
-USER_AGENT = os.environ.get("UPHELD_USER_AGENT", "upheld/0.1 (+https://github.com/warun7/upheld)")
+USER_AGENT = os.environ.get("UPHELD_USER_AGENT", f"upheld/{version('upheld')} (+https://github.com/warun7/upheld)")
 MAX_BYTES = 5_000_000
 TIMEOUT = 15.0
 GONE = {404, 410}

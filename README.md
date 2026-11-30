@@ -198,7 +198,7 @@ def test_search_answer_holds_up():
 It takes what `upheld.audit` takes, or a report you already have, and raises `CitationsNotSupported`, an `AssertionError` carrying the full report. The models load once per test session. In GitHub Actions:
 
 ```yaml
-- uses: warun7/upheld@v0.6.0
+- uses: warun7/upheld@v0.7.1
   with:
     files: answers/**/*.md       # paths or globs, one per line
     verifier: ensemble           # the default; lexical needs no models
