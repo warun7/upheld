@@ -29,7 +29,7 @@ export const SYSTEMS: BenchSystem[] = [
   },
   {
     name: "upheld ensemble",
-    detail: "MiniCheck + word overlap + LettuceDetect, the default",
+    detail: "MiniCheck + word overlap + LettuceDetect, the default without the judge",
     group: "upheld",
     isDefault: true,
     fit: "4 numbers fit on 2,000 train rows",
@@ -44,7 +44,7 @@ export const SYSTEMS: BenchSystem[] = [
   },
   {
     name: "upheld judge",
-    detail: "Granite Guardian 3.3 8B alone, run with llama.cpp",
+    detail: "Granite Guardian 3.3 8B alone, the default with the judge and a GPU",
     group: "upheld",
     fit: "threshold only",
     scores: { id: 74.2, ood: 80.3, ExpertQA: 59.1, "Stanford-GenSearch": 77.3 },
