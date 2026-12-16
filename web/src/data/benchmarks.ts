@@ -40,7 +40,7 @@ export const SYSTEMS: BenchSystem[] = [
     detail: "As shipped: adds the wrong_entity verdict",
     group: "upheld",
     fit: "same",
-    scores: { id: 72.2, ood: 80.9, ExpertQA: 55.2, "Stanford-GenSearch": 69.5 },
+    scores: { id: 72.5, ood: 80.9, ExpertQA: 55.2, "Stanford-GenSearch": 69.5 },
   },
   {
     name: "upheld judge",
@@ -116,8 +116,8 @@ export const SUBSET_TABLE: { name: string; threshold: number; id: Record<string,
   {
     name: "ensemble + judge + entity",
     threshold: 0.47,
-    id: { AttributedQA: 82.2, ExpertQA: 57.8, LFQA: 83.9, "Stanford-GenSearch": 75.5, avg: 74.8 },
-    ood: { "AttrScore-GenSearch": 77.5, BEGIN: 87.1, HAGRID: 78.4, avg: 81.0 },
+    id: { AttributedQA: 83.0, ExpertQA: 57.8, LFQA: 83.9, "Stanford-GenSearch": 75.5, avg: 75.0 },
+    ood: { "AttrScore-GenSearch": 77.5, BEGIN: 87.1, HAGRID: 78.6, avg: 81.1 },
   },
   {
     name: "ensemble",
@@ -128,8 +128,8 @@ export const SUBSET_TABLE: { name: string; threshold: number; id: Record<string,
   {
     name: "ensemble + entity",
     threshold: 0.5,
-    id: { AttributedQA: 80.4, ExpertQA: 55.2, LFQA: 83.8, "Stanford-GenSearch": 69.5, avg: 72.2 },
-    ood: { "AttrScore-GenSearch": 74.0, BEGIN: 90.1, HAGRID: 78.5, avg: 80.9 },
+    id: { AttributedQA: 81.3, ExpertQA: 55.2, LFQA: 83.8, "Stanford-GenSearch": 69.5, avg: 72.5 },
+    ood: { "AttrScore-GenSearch": 74.0, BEGIN: 90.1, HAGRID: 78.6, avg: 80.9 },
   },
   {
     name: "judge",
@@ -140,8 +140,8 @@ export const SUBSET_TABLE: { name: string; threshold: number; id: Record<string,
   {
     name: "judge + entity",
     threshold: 0.06,
-    id: { AttributedQA: 80.0, ExpertQA: 57.3, LFQA: 78.0, "Stanford-GenSearch": 74.8, avg: 72.5 },
-    ood: { "AttrScore-GenSearch": 75.8, BEGIN: 84.3, HAGRID: 78.0, avg: 79.4 },
+    id: { AttributedQA: 80.4, ExpertQA: 57.3, LFQA: 78.0, "Stanford-GenSearch": 74.8, avg: 72.6 },
+    ood: { "AttrScore-GenSearch": 75.8, BEGIN: 84.3, HAGRID: 78.1, avg: 79.4 },
   },
   {
     name: "minicheck",
@@ -152,8 +152,8 @@ export const SUBSET_TABLE: { name: string; threshold: number; id: Record<string,
   {
     name: "minicheck + entity",
     threshold: 0.23,
-    id: { AttributedQA: 78.7, ExpertQA: 56.8, LFQA: 82.7, "Stanford-GenSearch": 68.6, avg: 71.7 },
-    ood: { "AttrScore-GenSearch": 74.2, BEGIN: 84.1, HAGRID: 76.4, avg: 78.2 },
+    id: { AttributedQA: 79.6, ExpertQA: 56.8, LFQA: 82.7, "Stanford-GenSearch": 68.6, avg: 71.9 },
+    ood: { "AttrScore-GenSearch": 74.2, BEGIN: 84.1, HAGRID: 76.6, avg: 78.3 },
   },
   {
     name: "lettuce",
@@ -164,8 +164,8 @@ export const SUBSET_TABLE: { name: string; threshold: number; id: Record<string,
   {
     name: "lettuce + entity",
     threshold: 0.78,
-    id: { AttributedQA: 73.9, ExpertQA: 55.8, LFQA: 69.9, "Stanford-GenSearch": 66.6, avg: 66.5 },
-    ood: { "AttrScore-GenSearch": 72.7, BEGIN: 78.7, HAGRID: 76.5, avg: 76.0 },
+    id: { AttributedQA: 74.8, ExpertQA: 55.8, LFQA: 69.9, "Stanford-GenSearch": 66.6, avg: 66.8 },
+    ood: { "AttrScore-GenSearch": 72.7, BEGIN: 78.7, HAGRID: 76.6, avg: 76.0 },
   },
   {
     name: "lexical",
@@ -176,7 +176,7 @@ export const SUBSET_TABLE: { name: string; threshold: number; id: Record<string,
   {
     name: "lexical + entity",
     threshold: 0.56,
-    id: { AttributedQA: 73.1, ExpertQA: 51.9, LFQA: 80.2, "Stanford-GenSearch": 68.7, avg: 68.5 },
+    id: { AttributedQA: 73.9, ExpertQA: 51.9, LFQA: 80.2, "Stanford-GenSearch": 68.7, avg: 68.7 },
     ood: { "AttrScore-GenSearch": 74.4, BEGIN: 89.0, HAGRID: 77.8, avg: 80.4 },
   },
 ];
