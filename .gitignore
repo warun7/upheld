@@ -13,6 +13,8 @@ evals/fresh/items.jsonl
 evals/fresh/pages/
 # Page text fetched by upheld for the verifier comparison; rebuild with verifiers.py pages
 evals/fresh/sources/
+# Items still waiting for the adjudicator; rebuild with gold.py consensus
+evals/fresh/adjudicate-queue.json
 .DS_Store
 
 # Personal notes, not for the public repo

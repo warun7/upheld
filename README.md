@@ -445,6 +445,19 @@ GPT (`gpt-6-luna` through the Codex CLI) and Gemini (Gemini 4 Argon through the 
 
 Caveats: the labels come from LLMs, not people. The cross-check rules out a bias peculiar to Claude, not one that all three models share, and only 2 citations have hand labels (Claude matched one; on the other it couldn't read the paywalled page). 57 citations (9%) are can't judge, mostly pages that block automated fetches; some blocked pages were read through an archived copy or the paper's abstract and others weren't. And these are agents with search following the same instructions, not the consumer search products.
 
+#### Three-model consensus labels
+
+The numbers above use Claude's labels. A second set, [`labels-consensus.jsonl`](https://github.com/warun7/upheld/blob/main/evals/fresh/labels-consensus.jsonl), leans on no single model: GPT, Gemini and a fresh Claude run were each given all 641 citations with the same prompt, passages and page text. A "supported" or "partial" label has to quote the page. One whose quote isn't there is rejected and asked again once, which left 24 citations without all three labels. Where all three agree (496 citations) the label stands. Claude Opus 5.5 reread the page and settled 142 more, and 3 were dropped.
+
+| Agent | Citations | Supported | Partial | Unsupported | Can't judge |
+|---|---|---|---|---|---|
+| OpenAI `gpt-6-luna` | 125 | 60 | 43 | 16 | 6 |
+| Claude Sonnet 5.5 | 253 | 122 | 78 | 37 | 16 |
+| Gemini 3.8 Flash | 256 | 96 | 130 | 22 | 8 |
+| All, with Perplexity's 4 | 638 | 281 | 252 | 75 | 30 |
+
+The three reach the same verdict on 90–94% of the citations a pair both judged (Cohen's κ 0.80 to 0.87). These are still LLM labels, not human ones, and the adjudicator is a Claude model. They're split by page into a calibration and a test half for setting thresholds later; no number elsewhere in this README uses them yet. Counts and agreement: [`evals/results/consensus.md`](https://github.com/warun7/upheld/blob/main/evals/results/consensus.md).
+
 ## Evals
 
 ```bash
@@ -468,19 +481,23 @@ The OpenAI and Gemini answers run on a ChatGPT or Google subscription, not a pai
 ```bash
 uv run python evals/fresh/collect.py openai gemini --limit 25   # needs codex and agy, logged in
 uv run python evals/fresh/label.py prepare      # audit every answer, fetching the cited pages; resumable
-uv run python evals/fresh/label.py label        # label by hand, s/p/u/x per citation; resumable
+uv run python evals/fresh/label.py label        # label by hand, s/p/u/c/x per citation; resumable
 uv run python evals/fresh/label.py scoreboard   # per-provider table + upheld's agreement with the labels
 uv run python evals/fresh/verifiers.py pages     # fetch each labeled citation's page once, as upheld does
 uv run python evals/fresh/verifiers.py score judge && uv run python evals/fresh/verifiers.py report   # each verifier vs the labels, at 3, 6 and 10 passages
 uv run python evals/fresh/crosscheck.py sample && uv run python evals/fresh/crosscheck.py pages    # 150 citations, their pages fetched once
 uv run python evals/fresh/crosscheck.py label gpt && uv run python evals/fresh/crosscheck.py label gemini && uv run python evals/fresh/crosscheck.py report
+uv run python evals/fresh/crosscheck.py sample --all    # all 641 citations, for the consensus set; then pages, and label gpt, gemini and claude-fresh
+uv run python evals/fresh/gold.py consensus && uv run python evals/fresh/gold.py adjudicate && uv run python evals/fresh/gold.py consensus && uv run python evals/fresh/gold.py status
 ```
 
 The labels in `labels-claude.jsonl` came from Claude subagents given `labeling-guide.md` and one blinded batch of items each; each "supported" or "partial" label carries a quote from the page. Hand labels in `labels.jsonl` override them. The output, `scoreboard.md`, answers both "how often do each tool's citations hold up?" and "how often does upheld agree with the labels?", on 2026 answers with real fetching and retrieval. `items.jsonl`, the pairs with their retrieved passages, holds text copied from the cited pages, so it isn't committed; `prepare` rebuilds it.
 
 `verifiers.py` scores each verifier against the labels without the rest of the pipeline. It fetches each labeled citation's page once, the way upheld does, retrieves the top 3, 6 and 10 passages per claim, and caches every member's score for each setting in `scores/`, so the ensembles and settings can be compared without rerunning the models. The fetched pages, in `sources/`, aren't committed.
 
-`crosscheck.py` checks the Claude labels. GPT and Gemini relabel a stratified sample of 150 citations through their subscription CLIs, with no tools at all. Antigravity can't open a URL, so each cited page is fetched once and both labelers get the same text in the prompt. A page that can't be read is taken from the Wayback Machine, then from the copy Claude read; text under 300 characters counts as a block page. A batch is rejected and retried if its labeler used a tool or skipped an item. The labels are in `labels-gpt.jsonl` and `labels-gemini.jsonl`, and the report is `crosscheck.md`. The fetched pages, in `pages/`, aren't committed either.
+`crosscheck.py` checks the Claude labels. GPT and Gemini relabel a stratified sample of 150 citations through their subscription CLIs, with no tools at all. Antigravity can't open a URL, so each cited page is fetched once and both labelers get the same text in the prompt. A page that can't be read is taken from the Wayback Machine, then from the copy Claude read; text under 300 characters counts as a block page. A batch is rejected and retried if its labeler used a tool or skipped an item. The labels are in `labels-gpt.jsonl` and `labels-gemini.jsonl`, and the report is `crosscheck.md`. The fetched pages, in `pages/`, aren't committed either. `crosscheck-sample.json` now lists all 641 citations, for the consensus set; `sample` puts the 150 back, and `report` then rebuilds `crosscheck.md`.
+
+`gold.py` builds the consensus set from the labels `crosscheck.py` collects: it accepts unanimous labels, sends the rest to the adjudicator, and reports agreement and the calibration and test split.
 
 `upheld eval` scores any verifier against a JSONL of hand labels (`claim`, `evidence`, `label`, and ideally the full `answer`), with a threshold sweep. `evals/smoke.jsonl` is 8 rows that check the command works; it is not a benchmark.
 
