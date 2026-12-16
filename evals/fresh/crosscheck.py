@@ -417,9 +417,12 @@ def _binary(label: str) -> str | None:
 def report() -> None:
     items = _items()
     ids = json.loads(SAMPLE.read_text())
-    names = ["claude", *LABELERS]
+    # The two labelers that check Claude's. claude-fresh is one of the consensus labelers; gold.py reports on those.
+    checkers = {n: LABELERS[n] for n in ("gpt", "gemini")}
+    names = ["claude", *checkers]
     labels = {n: {i: r["label"] for i, r in _labels(n).items() if i in ids} for n in names}
     full = [i for i in ids if all(i in labels[n] for n in names)]
+    kinds = [k for k in LABELS if any(labels[n][i] == k for n in names for i in full)]
     lines = [
         "# Cross-checking the fresh labels",
         "",
@@ -427,7 +430,7 @@ def report() -> None:
         "have labels from all three labelers. Each labeler followed labeling-guide.md, blind to the provider, upheld's verdict and the other labels.",
         "",
         "- claude: Claude Sonnet 5.5 subagents, reading the passages and fetching the page themselves.",
-        *(f"- {n}: {m} ({v}), given the same passages plus the page text fetched once by crosscheck.py." for n, (m, v) in LABELERS.items()),
+        *(f"- {n}: {m} ({v}), given the same passages plus the page text fetched once by crosscheck.py." for n, (m, v) in checkers.items()),
         "",
         "## Agreement",
         "",
@@ -455,10 +458,10 @@ def report() -> None:
             lines.append(f"- both say {verdict}{' (partial or unsupported)' if verdict != 'supported' else ''}: Claude agrees on {agree} of {len(rows)} ({agree / len(rows):.0%}); can't judge on {unjudged}")
 
     lines += ["", "## Confusion against Claude", ""]
-    for other in LABELERS:
-        lines += [f"Rows are Claude's label, columns {other}'s.", "", "| claude \\ " + other + " | " + " | ".join(LABELS) + " |", "|---" * (len(LABELS) + 1) + "|"]
+    for other in checkers:
+        lines += [f"Rows are Claude's label, columns {other}'s.", "", "| claude \\ " + other + " | " + " | ".join(kinds) + " |", "|---" * (len(kinds) + 1) + "|"]
         grid = Counter((labels["claude"][i], labels[other][i]) for i in full)
-        lines += [f"| {a} | " + " | ".join(str(grid[(a, b)]) for b in LABELS) + " |" for a in LABELS] + [""]
+        lines += [f"| {a} | " + " | ".join(str(grid[(a, b)]) for b in kinds) + " |" for a in kinds] + [""]
 
     lines += [
         "## Scoreboard by labeler",
