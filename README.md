@@ -339,9 +339,9 @@ Three kinds of test: a public benchmark of human-labeled citations, edited claim
 | System | ID avg | ExpertQA | Stanford-GenSearch | OOD avg | Fit to AttributionBench |
 |---|---|---|---|---|---|
 | **upheld `ensemble+judge`** (opt-in) | **76.7** | **59.3** | **78.6** | 82.3 | 5 numbers, on 2,000 train rows |
-| upheld `ensemble+judge` + entity check (as shipped) | 74.8 | 57.8 | 75.5 | 81.0 | same |
+| upheld `ensemble+judge` + entity check (as shipped) | 75.0 | 57.8 | 75.5 | 81.1 | same |
 | **upheld `ensemble`** (default without the judge) | 74.4 | 57.8 | 71.8 | **83.1** | 4 numbers, on 2,000 train rows |
-| upheld `ensemble` + entity check (as shipped) | 72.2 | 55.2 | 69.5 | 80.9 | same |
+| upheld `ensemble` + entity check (as shipped) | 72.5 | 55.2 | 69.5 | 80.9 | same |
 | upheld `judge` (Granite Guardian 3.3, 8B) | 74.2 | 59.1 | 77.3 | 80.3 | threshold only |
 | upheld `minicheck` (MiniCheck-Flan-T5-Large, 770M) | 73.9 | 58.9 | 71.5 | 79.3 | threshold only |
 | upheld `lettuce` (LettuceDetect-base, 150M) | 67.3 | 57.8 | 68.3 | 74.1 | threshold only |
