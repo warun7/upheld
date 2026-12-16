@@ -25,9 +25,9 @@ const REASONING = [
     detail: "Caught 35% of the time. Word overlap finds every word of the edited claim in the source.",
   },
   {
-    title: "Same number, different unit",
-    example: "“It stands 410 metres tall” passes, because the page gives the base as 410 ft.",
-    detail: "The number check matches digits, not quantities. Also found while building this site.",
+    title: "Same number, different currency",
+    example: "“It costs $410” passes, because the page says €410.",
+    detail: "Units are compared for length, mass, speed and time. Money, temperatures and percentages are still matched as digits.",
   },
 ];
 
