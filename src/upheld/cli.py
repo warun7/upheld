@@ -35,7 +35,7 @@ VERDICT_STYLE = {
     Verdict.UNCITED: "dim",
 }
 
-VERIFIER_HELP = "auto (the default: judge when the judge extra is installed and llama.cpp can use a GPU, otherwise ensemble), ensemble (MiniCheck, word overlap and LettuceDetect combined), ensemble+judge (adds the Granite Guardian 3.3 8B judge: most accurate, about 3x slower than the judge alone, needs the judge extra), minicheck (MiniCheck-Flan-T5), lettuce (LettuceDetect), lexical (word overlap, no model), or judge (the Granite judge alone: half the ensemble's false alarms, needs the judge extra)."
+VERIFIER_HELP = "auto (the default: judge when the judge extra is installed and llama.cpp can use a GPU, otherwise ensemble, or lexical when no models are installed), ensemble (MiniCheck, word overlap and LettuceDetect combined), ensemble+judge (adds the Granite Guardian 3.3 8B judge: most accurate, about 3x slower than the judge alone, needs the judge extra), minicheck (MiniCheck-Flan-T5), lettuce (LettuceDetect), lexical (word overlap, no model), or judge (the Granite judge alone: half the ensemble's false alarms, needs the judge extra)."
 THRESHOLD_HELP = "Support score below this counts as unsupported."
 RETRIEVAL_HELP = "How to find evidence in each source: hybrid (BM25 + embeddings), bm25, or auto (hybrid if installed)."
 ALLOW_PRIVATE_HELP = "Allow fetching localhost and private-network URLs."
@@ -94,7 +94,7 @@ def audit(
         else:
             req = AuditRequest(answer=text, question=question)
     except (OSError, ValueError) as e:  # unreadable file, bad JSON, or not a response upheld can read
-        err.print(f"[red]error:[/] {e}")
+        err.print(f"[red]error:[/] {escape(str(e))}")
         raise typer.Exit(2) from e
     try:
         report = asyncio.run(
@@ -103,7 +103,7 @@ def audit(
             )
         )
     except (ImportError, ValueError) as e:  # a missing extra, or an unknown verifier or retrieval name
-        err.print(f"[red]error:[/] {e}")
+        err.print(f"[red]error:[/] {escape(str(e))}")  # escaped, or rich reads the [models] in an install command as markup
         raise typer.Exit(2) from e
     except Exception as e:
         # A crash must not exit 1, which --fail-on uses for "the audit found problems".
@@ -223,11 +223,6 @@ def doctor() -> None:
     devices = {"cuda": "cuda (NVIDIA GPU)", "mps": "mps (Apple GPU)", "cpu": "cpu (no GPU found by torch)", None: "[dim]unknown: torch isn't installed[/]"}
     console.print(f"\n[bold]device[/]     {devices[d.device]}")
     console.print(f"[bold]verifier[/]   auto picks [bold]{d.verifier}[/]: {escape(d.reason)}")
-    if not d.runnable:
-        console.print(
-            f'           [red]{d.verifier} needs extras that aren\'t installed[/], so audits fail unless you pass --verifier lexical, '
-            'which is much weaker: pip install "upheld\\[models]"'
-        )
     retrieval = "hybrid (BM25 + embeddings)" if d.retrieval == "hybrid" else 'bm25 (keywords only; hybrid needs pip install "upheld\\[dense]")'
     console.print(f"[bold]retrieval[/]  auto picks {retrieval}")
 

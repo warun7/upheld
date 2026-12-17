@@ -12,6 +12,7 @@ import ipaddress
 import os
 import re
 import socket
+import warnings
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -21,10 +22,15 @@ from typing import Literal
 from urllib.parse import urlparse
 
 import httpx
-import trafilatura
 from pypdf import PdfReader
 
 from upheld.models import LinkStatus, Source
+
+with warnings.catch_warnings():
+    # trafilatura looks for SOCKS proxy support as it loads, and urllib3 prints a warning when there is none. upheld
+    # fetches with httpx and only uses trafilatura to extract text.
+    warnings.filterwarnings("ignore", message="SOCKS support in urllib3")
+    import trafilatura
 
 # Some sites (Wikipedia included) reject generic agents, so deployments should
 # set this to include a project URL or contact address.

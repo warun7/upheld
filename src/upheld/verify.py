@@ -10,6 +10,7 @@ on full RAG responses and misjudges sentences scored in isolation.
 
 import contextlib
 import importlib.util
+import logging
 import math
 import os
 import re
@@ -21,6 +22,9 @@ from typing import Protocol
 from upheld.evidence import tokenize
 from upheld.models import Span
 from upheld.quantities import Quantity, compare, quantities
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -168,6 +172,9 @@ class MiniCheckVerifier:
     top_k = 3
     missing_names_fail = True
     DEFAULT_MODEL = "lytang/MiniCheck-Flan-T5-Large"
+    # The same weights as safetensors (the repo's refs/pr/2). Its main branch has only a pickle: loading that makes
+    # transformers fetch these 3 GB as well, in the background, so the first run downloaded the model twice.
+    DEFAULT_REVISION = "c3f6482d13e7cc81748e853723befc286f29d949"
     CHUNK_WORDS = 500
     MAX_TOKENS = 2048
     LABEL_TOKENS = [3, 209]  # the tokens it was trained to emit for unsupported / supported
@@ -184,8 +191,9 @@ class MiniCheckVerifier:
             device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
         self.torch = torch
         self.device = device
-        self.tokenizer = AutoTokenizer.from_pretrained(model_path)
-        self.model = AutoModelForSeq2SeqLM.from_pretrained(model_path).to(device).eval()
+        revision = self.DEFAULT_REVISION if model_path == self.DEFAULT_MODEL else "main"
+        self.tokenizer = AutoTokenizer.from_pretrained(model_path, revision=revision)
+        self.model = AutoModelForSeq2SeqLM.from_pretrained(model_path, revision=revision).to(device).eval()
         self.batch_size = batch_size
         self.threshold = threshold
         self.name = f"minicheck:{model_path.rsplit('/', 1)[-1]}@{threshold}"
@@ -430,30 +438,44 @@ def default_verifier(device: str | None = None) -> str:
     """The verifier `auto` stands for on this machine.
 
     The judge alone when its extra is installed, llama.cpp can run it on a GPU, and there is memory to spare: on the
-    fresh 2026 labels it flags 19% of good citations where the ensemble flags 38%, at about the same speed on a GPU.
-    Otherwise the ensemble, since on a CPU the judge takes many seconds per claim.
+    fresh 2026 labels it flags 19% of good citations where the ensemble flags 40%, at about the same speed on a GPU.
+    Otherwise the ensemble, since on a CPU the judge takes many seconds per claim. Without the models extra that the
+    ensemble needs, word overlap, so a plain install can audit an answer before anyone downloads 4 GB.
     """
     return explain_default_verifier(device)[0]
+
+
+LEXICAL_NOTICE = (
+    "No models are installed, so this checks word and number overlap only. It misses more bad citations than the models do, "
+    'above all facts pinned on the wrong name. For the full check: pip install "upheld[models]" (downloads about 4 GB once).'
+)
+
+
+def _without_judge(why: str) -> tuple[str, str]:
+    """What auto picks when it can't pick the judge: the ensemble if its extras are installed, otherwise word overlap."""
+    if any(importlib.util.find_spec(m) is None for m in ("torch", "transformers", "lettucedetect")):
+        return "lexical", 'the models aren\'t installed (pip install "upheld[models]"), so it checks word overlap only'
+    return "ensemble", why
 
 
 def explain_default_verifier(device: str | None = None) -> tuple[str, str]:
     """default_verifier's choice, with the reason for it: what `upheld doctor` prints."""
     if device == "cpu":
-        return "ensemble", "the device is the CPU, where the judge takes many seconds per claim"
+        return _without_judge("the device is the CPU, where the judge takes many seconds per claim")
     if any(importlib.util.find_spec(m) is None for m in ("llama_cpp", "huggingface_hub", "transformers")):
-        return "ensemble", 'the judge extra isn\'t installed (pip install "upheld[judge]")'
+        return _without_judge('the judge extra isn\'t installed (pip install "upheld[judge]")')
     try:
         import llama_cpp
 
         with _quiet_stderr():
             gpu = bool(llama_cpp.llama_supports_gpu_offload())
     except (ImportError, OSError, AttributeError):  # a broken llama.cpp build fails here, not halfway through the first audit
-        return "ensemble", "llama.cpp is installed but fails to load"
+        return _without_judge("llama.cpp is installed but fails to load")
     if not gpu:
-        return "ensemble", "this llama.cpp build can't use a GPU, and on a CPU the judge takes many seconds per claim"
+        return _without_judge("this llama.cpp build can't use a GPU, and on a CPU the judge takes many seconds per claim")
     memory = _memory_gib()
     if memory < JUDGE_MIN_MEMORY_GIB:
-        return "ensemble", f"the judge wants {JUDGE_MIN_MEMORY_GIB} GB of memory and this machine has {memory:.0f} GB"
+        return _without_judge(f"the judge wants {JUDGE_MIN_MEMORY_GIB} GB of memory and this machine has {memory:.0f} GB")
     return "judge", "the judge extra is installed, llama.cpp can use the GPU, and there's memory to spare"
 
 
@@ -463,6 +485,8 @@ def make_verifier(name: str, threshold: float | None = None, device: str | None 
     kwargs = {} if threshold is None else {"threshold": threshold}
     if name == "auto":
         name = default_verifier(device)
+        if name == "lexical":
+            logger.warning(LEXICAL_NOTICE)
     if name == "lexical":
         return LexicalVerifier(**kwargs)
     if name == "lettuce":

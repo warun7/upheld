@@ -153,6 +153,20 @@ def test_auto_picks_the_judge_only_when_it_can_run_well(monkeypatch):
     assert verify.default_verifier() == "ensemble"
 
 
+def test_auto_falls_back_to_word_overlap_on_a_plain_install(monkeypatch, caplog):
+    import importlib.util
+
+    from upheld import verify
+
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
+    verifier = verify.make_verifier("auto")
+    assert verifier.name == "lexical@0.56"
+    assert 'pip install "upheld[models]"' in caplog.text
+    # Asked for by name, a verifier whose packages are missing is still an error, not a quiet downgrade.
+    caplog.clear()
+    assert verify.make_verifier("lexical").name == "lexical@0.56" and not caplog.text
+
+
 def test_missing_entities_matches_a_possessive_in_the_source():
     assert missing_entities("The entrance to the World's Fair.", "the entrance to the world's fair.") == []
 

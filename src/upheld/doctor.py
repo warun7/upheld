@@ -25,9 +25,12 @@ EXTRAS: dict[str, list[tuple[str, str]]] = {
     "mcp": [("mcp", "mcp")],
 }
 
+# The commits of models that upheld pins; the rest load from their main branch.
+REVISIONS = {MiniCheckVerifier.DEFAULT_MODEL: MiniCheckVerifier.DEFAULT_REVISION}
+
 # (repo, file that marks it as downloaded, approximate download)
 MODELS: dict[str, tuple[str, str, str]] = {
-    "minicheck": (MiniCheckVerifier.DEFAULT_MODEL, "config.json", "about 3 GB"),
+    "minicheck": (MiniCheckVerifier.DEFAULT_MODEL, "model.safetensors", "about 3 GB"),
     "lettuce": (LettuceVerifier.DEFAULT_MODEL, "config.json", "about 0.6 GB"),
     "judge": (GraniteJudgeVerifier.GGUF_REPO, GraniteJudgeVerifier.GGUF_FILE, "8.7 GB"),
     "judge-tokenizer": (GraniteJudgeVerifier.TOKENIZER, "tokenizer_config.json", "a few MB"),
@@ -69,7 +72,6 @@ class Diagnosis:
     device: str | None
     verifier: str
     reason: str
-    runnable: bool  # whether `auto` would load: its verifier's extras are installed
     retrieval: str
     models: list[Model]
 
@@ -89,12 +91,12 @@ def _device() -> str | None:
     return "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
 
 
-def _downloaded(repo: str, filename: str) -> bool | None:
+def _downloaded(repo: str, filename: str, revision: str | None = None) -> bool | None:
     if importlib.util.find_spec("huggingface_hub") is None:
         return None
     from huggingface_hub import try_to_load_from_cache
 
-    return isinstance(try_to_load_from_cache(repo, filename), str)
+    return isinstance(try_to_load_from_cache(repo, filename, revision=revision), str)
 
 
 def diagnose() -> Diagnosis:
@@ -105,10 +107,9 @@ def diagnose() -> Diagnosis:
     installed = {e.name for e in extras if e.installed}
 
     verifier, reason = explain_default_verifier()
-    needs = {"ensemble": {"minicheck", "lettuce"}, "judge": {"judge"}}[verifier]
     retrieval = "hybrid" if "dense" in installed else "bm25"
     wanted = VERIFIER_MODELS[verifier] + (["dense"] if retrieval == "hybrid" else [])
-    models = [Model(MODELS[m][0], _downloaded(MODELS[m][0], MODELS[m][1]), MODELS[m][2]) for m in wanted]
+    models = [Model(repo, _downloaded(repo, marker, REVISIONS.get(repo)), size) for repo, marker, size in (MODELS[m] for m in wanted)]
     return Diagnosis(
         upheld=_version("upheld") or "unknown",
         python=platform.python_version(),
@@ -118,7 +119,6 @@ def diagnose() -> Diagnosis:
         device=_device(),
         verifier=verifier,
         reason=reason,
-        runnable=needs <= installed,
         retrieval=retrieval,
         models=models,
     )

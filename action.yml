@@ -76,7 +76,7 @@ runs:
       uses: actions/cache@v6
       with:
         path: ~/.cache/huggingface
-        key: upheld-models-${{ runner.os }}-${{ inputs.verifier }}-${{ inputs.retrieval }}-1
+        key: upheld-models-${{ runner.os }}-${{ inputs.verifier }}-${{ inputs.retrieval }}-2
 
     - name: Audit
       id: audit
