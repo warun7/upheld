@@ -66,6 +66,9 @@ const install: DocPage = {
       <p>
         You need Python 3.12 or newer. A CPU is enough; Apple silicon and NVIDIA GPUs are used automatically when present and are several times faster.
       </p>
+      <p>To try it before downloading any models, with no GPU:</p>
+      <Code>{`uvx upheld audit answer.md --verifier lexical`}</Code>
+      <p>That checks each claim's words, numbers and names against the cited pages. For the full check:</p>
       <Code>{`pip install "upheld[models]"`}</Code>
       <p>
         The first audit downloads about 4 GB of models from Hugging Face into its usual cache. Pick the install that matches the verifier you want (see{" "}
@@ -74,13 +77,17 @@ const install: DocPage = {
       <Table
         head={["Command", "What it installs", "Download on first use"]}
         rows={[
-          ["pip install upheld", <>The core only: the <C>lexical</C> verifier and BM25 retrieval. Good for trying the pipeline.</>, "none"],
+          ["pip install upheld", <>The core only, about 100 MB: the <C>lexical</C> verifier and BM25 retrieval. Good for a first try.</>, "none"],
           ['pip install "upheld[models]"', <>The default <C>ensemble</C> verifier and hybrid retrieval.</>, "about 4 GB"],
           ['pip install "upheld[models,judge]"', <>Adds the Granite Guardian judge for <C>ensemble+judge</C> and <C>judge</C>. Builds llama.cpp from source.</>, "8.7 GB more"],
           ['pip install "upheld[models,api]"', <>Adds FastAPI and uvicorn for <C>upheld serve</C>, the HTTP API and the website.</>, "none"],
           ['pip install "upheld[models,mcp]"', <>Adds the MCP SDK for <C>upheld mcp</C>, the server for AI agents (see <A href="#mcp">Check answers from an AI agent</A>).</>, "none"],
         ]}
       />
+      <p>
+        On Linux, pip installs the CUDA build of torch, about 3 GB more. Without an NVIDIA GPU,{" "}
+        <C>uv pip install --torch-backend cpu "upheld[models]"</C> avoids that.
+      </p>
       <p>
         The minimum versions are as old as upheld works with (pydantic 2.0, httpx 0.21; torch 2.6 and transformers 4.48 for the models), so it installs into an
         existing project without forcing upgrades.
@@ -341,7 +348,7 @@ def test_search_answer_holds_up():
         <C>AuditReport</C> to check one you already have, or <C>auditor=</C> to use an <C>Auditor</C> you built.
       </p>
       <Note>
-        Expect some false alarms on good answers: the default ensemble flags 38% of good citations on real 2026 answers, the judge 19%. Gate on a verifier you've
+        Expect some false alarms on good answers: the default ensemble flags 40% of good citations on real 2026 answers, the judge 19%. Gate on a verifier you've
         measured on <A href="#eval">your own labels</A>, or start with <C>fail_on="source_missing"</C>, which only catches dead and missing sources.
       </Note>
       <H3>In GitHub Actions</H3>
@@ -489,7 +496,8 @@ tool_timeout_sec = 600`}</Code>
             </>,
             <>
               Counts of each verdict, and for each claim that isn't supported its verdict, the cited URL, the score, the closest passage and a note, such as "checked
-              against the Wayback Machine copy of 2026-10-02". <C>full_report: true</C> adds the whole <A href="#report">report</A>.
+              against the Wayback Machine copy of 2026-10-02". With the judge, supported claims with a name their source never mentions are listed under <C>names_to_check</C>.{" "}
+              <C>full_report: true</C> adds the whole <A href="#report">report</A>.
             </>,
           ],
           ["check_claim", <>One statement, and one source's URL or text.</>, <>The verdict, score and closest passage, whether or not the source backs it.</>],
@@ -579,7 +587,7 @@ const verifiers: DocPage = {
           ],
           ["minicheck", <>MiniCheck alone.</>, idScore("upheld minicheck"), <>One model, simplest to reason about.</>],
           ["lettuce", <>LettuceDetect alone. Flags the unsupported words.</>, idScore("upheld lettuce"), <>Studying span-level flags.</>],
-          ["lexical", <>Word overlap and exact numbers. No model.</>, idScore("upheld lexical"), <>Trying the pipeline, or CI without a GPU.</>],
+          ["lexical", <>Word overlap and exact numbers. No model.</>, idScore("upheld lexical"), <>Trying upheld without a download, or CI without a GPU. <C>auto</C> picks it when the models aren't installed.</>],
         ]}
       />
       <p>
@@ -636,7 +644,7 @@ const selfHost: DocPage = {
       <Code>{`docker build -t upheld .
 docker run -p 7860:7860 upheld   # http://localhost:7860`}</Code>
       <p>
-        It's built for a Hugging Face Docker Space on the free CPU tier (16 GB of memory) but runs anywhere. Expect a few seconds per claim on CPU. Settings come from
+        The loaded models hold about 4 GB of memory. Hugging Face needs a paid plan to run it as a Docker Space. Expect a few seconds per claim on CPU. Settings come from
         environment variables:
       </p>
       <Table
@@ -755,7 +763,7 @@ const report: DocPage = {
             </>,
           ],
           ["unsupported_spans", "Character offsets within the claim text of the words the source doesn't back."],
-          ["missing_entities", <>Names in the claim that appear nowhere in the source. When the score would otherwise pass, they make the verdict <C>wrong_entity</C>.</>],
+          ["missing_entities", <>Names in the claim that appear nowhere in the source. When the score would otherwise pass, they make the verdict <C>wrong_entity</C>, except with the judge, which keeps the claim <C>supported</C>.</>],
           [
             "claims[].supported_by",
             <>
@@ -787,7 +795,8 @@ const VERDICT_NOTE: Record<Verdict, ReactNode> = {
   wrong_entity: (
     <>
       The evidence reads as supporting, but a name in the claim appears nowhere in the source: drug Y's trial cited for drug X. It's a heuristic with a known
-      false-alarm rate (abbreviations, partial names), so treat it as a prompt to look.
+      false-alarm rate (partial names, brand names), so treat it as a prompt to look. The judge reads names well on its own, so with it the claim stays{" "}
+      <C>supported</C> and the name is listed as not in the source.
     </>
   ),
   misattributed: (
@@ -991,8 +1000,8 @@ const setup: DocPage = {
       ))}
       <H3>Choosing a verifier</H3>
       <p>
-        Agreement and flags are on the {FRESH_VERIFIED_CITATIONS} labeled 2026 citations, with the verifier alone. Bad means partial or unsupported.
-        The judge needs the <C>judge</C> extra, which builds llama.cpp and downloads 8.7 GB.
+        Agreement and flags are on the {FRESH_VERIFIED_CITATIONS} labeled 2026 citations, with the verifier alone. Bad means partial or unsupported. <C>lexical</C> is a
+        plain install, with BM25 retrieval. The judge needs the <C>judge</C> extra, which builds llama.cpp and downloads 8.7 GB.
       </p>
       <Table
         head={["Verifier", "Passages per claim", "Agreement", "Bad citations flagged", "Good citations flagged", "Time per claim", "Memory"]}
@@ -1007,7 +1016,7 @@ const setup: DocPage = {
         ])}
       />
       <p>
-        The default, <C>auto</C>, runs the judge when its extra is installed, llama.cpp can use a GPU and there's 16 GB of memory, and the ensemble otherwise. Every report names the verifier it used; pin one with <C>--verifier</C> in CI.
+        The default, <C>auto</C>, runs the judge when its extra is installed, llama.cpp can use a GPU and there's 16 GB of memory, and the ensemble otherwise, or <C>lexical</C> when the models aren't installed. Every report names the verifier it used; pin one with <C>--verifier</C> in CI.
       </p>
       <H3>When it looks broken</H3>
       <Table mono={false} head={["What you see", "What's going on"]} rows={BROKEN.map(([problem, fix]) => [problem, fix])} />

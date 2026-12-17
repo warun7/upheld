@@ -14,7 +14,10 @@ Partial counts as unsupported, as in the scoreboard. Citations labeled can't
 judge, and pages upheld can't read, are left out. Thresholds come from the
 AttributionBench dev split (evals/results/attributionbench.json), never from
 these labels. The report gives each verifier as shipped, with the passages per
-claim it uses, then every verifier at every setting.
+claim it uses and the name check where it fails a claim, then every verifier at
+every setting without it. "lexical, bm25" is what a plain install runs, with no
+models for retrieval either; it's scored on the spot. --labels consensus scores them against the
+three-model labels instead of Claude's.
 """
 
 import argparse
@@ -24,6 +27,7 @@ import json
 import math
 from pathlib import Path
 
+from upheld.entities import missing_entities
 from upheld.evidence import SourceIndex, make_embedder
 from upheld.models import Source
 from upheld.sources import fetch_all
@@ -47,6 +51,8 @@ SHIPPED = {
     "lettuce": LettuceVerifier.top_k,
     "lexical": LexicalVerifier.top_k,
 }
+# Verifiers with the judge list a name the page never mentions; the others fail the claim (Verifier.missing_names_fail).
+NAMES_FAIL = {name: "judge" not in name for name in SHIPPED}
 
 
 def _labels() -> dict[str, str]:
@@ -141,13 +147,32 @@ def load_scores() -> tuple[dict[str, dict[str, float]], dict[str, float]]:
     return {name: scores[name, k] for name, k in SHIPPED.items() if (name, k) in scores}, thresholds
 
 
-def report() -> None:
-    labels = {i["id"]: i["label"] for i in _items()}
+def _plain_install_scores(items: list[dict]) -> dict[str, float]:
+    verifier = LexicalVerifier()
+    indexes: dict[str, SourceIndex] = {}
+    out = {}
+    for item in items:
+        index = indexes.setdefault(item["url"], SourceIndex(item["page"], None))
+        passages = [p for p, _ in index.search(item["claim"], verifier.top_k)]
+        out[item["id"]] = verifier.check(item["claim"], [(0, len(item["claim"]))], passages)[0].score
+    return out
+
+
+def report(label_set: str = "claude") -> None:
+    items = _items()
+    labels = {i["id"]: i["label"] for i in items}
+    if label_set == "consensus":
+        consensus = {r["id"]: r["label"] for r in map(json.loads, (HERE / "labels-consensus.jsonl").read_text().splitlines())}
+        labels = {i: consensus[i] for i in labels if consensus.get(i, "cant_judge") != "cant_judge"}
+    unnamed = {i["id"] for i in items if missing_entities(i["claim"], i["page"])}
     thresholds = {name: r["dev_threshold"] for name, r in json.loads(AB_RESULTS.read_text())["systems"].items()}
     scores = _all_scores()
 
-    def row(name: str, k: int) -> str:
-        rows = [(s < thresholds.get(name, 0.5), labels[i] != "supported") for i, s in scores[name, k].items() if i in labels]
+    def row(name: str, k: int, names_fail: bool = False) -> str:
+        threshold = thresholds.get(name, 0.5)
+        rows = [
+            (s < threshold or (names_fail and i in unnamed), labels[i] != "supported") for i, s in scores[name, k].items() if i in labels
+        ]
         m = metrics(rows)
         good = [flagged for flagged, bad in rows if not bad]
         return f"{name:15} {k:>8} {m['agree']:>6.0%} {100 * m['macro_f1']:>8.1f} {m['recall']:>12.0%} {sum(good) / len(good):>13.0%}"
@@ -156,8 +181,11 @@ def report() -> None:
     print(f"{len(labels)} labeled citations with a readable page; unsupported = partial or unsupported\n\nAs shipped:\n{header}")
     for name, k in SHIPPED.items():
         if (name, k) in scores:
-            print(row(name, k))
-    print(f"\nBy passages per claim:\n{header}")
+            print(row(name, k, NAMES_FAIL[name]))
+    scores["lexical, bm25", 3] = _plain_install_scores(items)
+    thresholds["lexical, bm25"] = thresholds["lexical"]
+    print(row("lexical, bm25", 3, NAMES_FAIL["lexical"]))
+    print(f"\nBy passages per claim, without the name check:\n{header}")
     for name in SHIPPED:
         for k in TOP_K:
             if (name, k) in scores:
@@ -183,14 +211,15 @@ def main() -> None:
     p = sub.add_parser("score")
     p.add_argument("verifier", choices=["lexical", "lettuce", "minicheck", "judge"])
     p.add_argument("--device", default=None)
-    sub.add_parser("report")
+    p = sub.add_parser("report")
+    p.add_argument("--labels", choices=["claude", "consensus"], default="claude")
     args = parser.parse_args()
     if args.command == "pages":
         pages()
     elif args.command == "score":
         score(args.verifier, args.device)
     else:
-        report()
+        report(args.labels)
 
 
 if __name__ == "__main__":

@@ -22,7 +22,7 @@ const REASONING = [
   {
     title: "The wrong party",
     example: "A result credited to Stoicism when the page says Epicureanism, and mentions both.",
-    detail: "Caught 35% of the time. Word overlap finds every word of the edited claim in the source.",
+    detail: "Caught 38% of the time. Word overlap finds every word of the edited claim in the source.",
   },
   {
     title: "Same number, different currency",
@@ -78,7 +78,8 @@ export function Limits() {
 
 const EXPECTATIONS = [
   "No API key and no account. Nothing leaves your machine except the requests for the cited pages.",
-  "The first run downloads about 4 GB of models into ~/.cache/huggingface, which takes minutes. After that, loading them takes about half a minute, and each audit takes seconds.",
+  "To try it without downloading models, run uvx upheld audit answer.md --verifier lexical. It checks words, numbers and names, and needs no GPU.",
+  "The first full run downloads about 4 GB of models into ~/.cache/huggingface, which takes minutes. After that, loading them takes about half a minute, and each audit takes seconds.",
   "The ensemble takes 0.3–1 s per claim per source on an Apple M5 Pro, and several times longer on CPU. The judge alone takes about 0.75 s with Metal.",
   "The judge is opt-in. Its install builds llama.cpp, downloads 8.7 GB, and needs about 9 GB of free memory.",
   "Every report names its verifier and threshold.",
@@ -89,8 +90,8 @@ function VerifierChooser() {
     <div className="border-t border-line px-5 py-10 sm:px-8 lg:px-12">
       <p className="label">Choosing a verifier</p>
       <p className="mt-3 max-w-[70ch] text-sm text-ink-3">
-        Agreement and flags are from the {FRESH_VERIFIED_CITATIONS} labeled 2026 citations, with the verifier alone. Bad means partial or unsupported. See Quality
-        above.
+        Agreement and flags are from the {FRESH_VERIFIED_CITATIONS} labeled 2026 citations, with the verifier alone. Bad means partial or unsupported. <span className="font-mono">lexical</span> is
+        a plain install, with no models. See Quality above.
       </p>
       <div className="mt-5 overflow-x-auto">
         <table className="w-full min-w-[56rem] text-left text-sm">
@@ -120,7 +121,7 @@ function VerifierChooser() {
       </div>
       <p className="mt-4 text-sm text-ink">
         The default, <span className="font-mono">auto</span>, runs the judge when its extra is installed, llama.cpp can use a GPU and there's 16 GB of memory, and the ensemble
-        otherwise. Every report names the verifier it used; pin one with <span className="font-mono">--verifier</span> in CI.
+        otherwise, or <span className="font-mono">lexical</span> when the models aren't installed. Every report names the verifier it used; pin one with <span className="font-mono">--verifier</span> in CI.
       </p>
     </div>
   );

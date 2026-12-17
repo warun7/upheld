@@ -1,5 +1,5 @@
 # One container for the website, the playground and the API.
-# Built for a Hugging Face Docker Space (port 7860, free CPU tier), but runs anywhere.
+# Port 7860 suits a Hugging Face Docker Space (which needs a paid plan), but it runs anywhere.
 
 FROM node:24-slim AS web
 WORKDIR /web

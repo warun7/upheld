@@ -37,10 +37,10 @@ export const SYSTEMS: BenchSystem[] = [
   },
   {
     name: "upheld ensemble + entity check",
-    detail: "As shipped: adds the wrong_entity verdict",
+    detail: "As shipped: a name missing from the source fails the claim",
     group: "upheld",
     fit: "same",
-    scores: { id: 72.5, ood: 80.9, ExpertQA: 55.2, "Stanford-GenSearch": 69.5 },
+    scores: { id: 72.7, ood: 81.0, ExpertQA: 55.4, "Stanford-GenSearch": 70.4 },
   },
   {
     name: "upheld judge",
@@ -115,9 +115,9 @@ export const SUBSET_TABLE: { name: string; threshold: number; id: Record<string,
   },
   {
     name: "ensemble + judge + entity",
-    threshold: 0.47,
-    id: { AttributedQA: 83.0, ExpertQA: 57.8, LFQA: 83.9, "Stanford-GenSearch": 75.5, avg: 75.0 },
-    ood: { "AttrScore-GenSearch": 77.5, BEGIN: 87.1, HAGRID: 78.6, avg: 81.1 },
+    threshold: 0.54,
+    id: { AttributedQA: 81.2, ExpertQA: 57.2, LFQA: 80.8, "Stanford-GenSearch": 76.2, avg: 73.8 },
+    ood: { "AttrScore-GenSearch": 76.8, BEGIN: 87.4, HAGRID: 78.7, avg: 81.0 },
   },
   {
     name: "ensemble",
@@ -128,8 +128,8 @@ export const SUBSET_TABLE: { name: string; threshold: number; id: Record<string,
   {
     name: "ensemble + entity",
     threshold: 0.5,
-    id: { AttributedQA: 81.3, ExpertQA: 55.2, LFQA: 83.8, "Stanford-GenSearch": 69.5, avg: 72.5 },
-    ood: { "AttrScore-GenSearch": 74.0, BEGIN: 90.1, HAGRID: 78.6, avg: 80.9 },
+    id: { AttributedQA: 81.3, ExpertQA: 55.4, LFQA: 83.8, "Stanford-GenSearch": 70.4, avg: 72.7 },
+    ood: { "AttrScore-GenSearch": 74.0, BEGIN: 90.3, HAGRID: 78.7, avg: 81.0 },
   },
   {
     name: "judge",
@@ -140,8 +140,8 @@ export const SUBSET_TABLE: { name: string; threshold: number; id: Record<string,
   {
     name: "judge + entity",
     threshold: 0.06,
-    id: { AttributedQA: 80.4, ExpertQA: 57.3, LFQA: 78.0, "Stanford-GenSearch": 74.8, avg: 72.6 },
-    ood: { "AttrScore-GenSearch": 75.8, BEGIN: 84.3, HAGRID: 78.1, avg: 79.4 },
+    id: { AttributedQA: 80.4, ExpertQA: 57.3, LFQA: 78.0, "Stanford-GenSearch": 75.6, avg: 72.8 },
+    ood: { "AttrScore-GenSearch": 76.5, BEGIN: 84.5, HAGRID: 78.4, avg: 79.8 },
   },
   {
     name: "minicheck",
@@ -152,8 +152,8 @@ export const SUBSET_TABLE: { name: string; threshold: number; id: Record<string,
   {
     name: "minicheck + entity",
     threshold: 0.23,
-    id: { AttributedQA: 79.6, ExpertQA: 56.8, LFQA: 82.7, "Stanford-GenSearch": 68.6, avg: 71.9 },
-    ood: { "AttrScore-GenSearch": 74.2, BEGIN: 84.1, HAGRID: 76.6, avg: 78.3 },
+    id: { AttributedQA: 79.6, ExpertQA: 56.9, LFQA: 82.7, "Stanford-GenSearch": 69.7, avg: 72.2 },
+    ood: { "AttrScore-GenSearch": 74.2, BEGIN: 84.3, HAGRID: 76.6, avg: 78.4 },
   },
   {
     name: "lettuce",
@@ -164,8 +164,8 @@ export const SUBSET_TABLE: { name: string; threshold: number; id: Record<string,
   {
     name: "lettuce + entity",
     threshold: 0.78,
-    id: { AttributedQA: 74.8, ExpertQA: 55.8, LFQA: 69.9, "Stanford-GenSearch": 66.6, avg: 66.8 },
-    ood: { "AttrScore-GenSearch": 72.7, BEGIN: 78.7, HAGRID: 76.6, avg: 76.0 },
+    id: { AttributedQA: 74.8, ExpertQA: 55.9, LFQA: 69.9, "Stanford-GenSearch": 67.6, avg: 67.0 },
+    ood: { "AttrScore-GenSearch": 72.7, BEGIN: 78.9, HAGRID: 76.9, avg: 76.2 },
   },
   {
     name: "lexical",
@@ -176,8 +176,8 @@ export const SUBSET_TABLE: { name: string; threshold: number; id: Record<string,
   {
     name: "lexical + entity",
     threshold: 0.56,
-    id: { AttributedQA: 73.9, ExpertQA: 51.9, LFQA: 80.2, "Stanford-GenSearch": 68.7, avg: 68.7 },
-    ood: { "AttrScore-GenSearch": 74.4, BEGIN: 89.0, HAGRID: 77.8, avg: 80.4 },
+    id: { AttributedQA: 73.9, ExpertQA: 51.7, LFQA: 80.2, "Stanford-GenSearch": 68.9, avg: 68.7 },
+    ood: { "AttrScore-GenSearch": 74.4, BEGIN: 89.2, HAGRID: 78.0, avg: 80.5 },
   },
 ];
 
@@ -186,7 +186,7 @@ export const EDITS = [
   {
     id: "wrong_number",
     title: "Wrong number",
-    n: 82,
+    n: 86,
     headline: "100%",
     caption: "caught",
     sub: "Every number in a claim has to appear in the evidence.",
@@ -199,7 +199,7 @@ export const EDITS = [
     id: "wrong_entity_absent",
     title: "A name the source never mentions",
     n: 150,
-    headline: "98%",
+    headline: "97%",
     caption: "caught with the entity check",
     sub: "87% from the ensemble alone.",
     before: "Dry ether is used in the Wurtz reaction to ensure that the reaction is free from moisture.",
@@ -211,9 +211,9 @@ export const EDITS = [
     id: "wrong_entity_swap",
     title: "The wrong party, also named in the source",
     n: 150,
-    headline: "35%",
+    headline: "38%",
     caption: "caught",
-    sub: "The weak spot. 64% with the opt-in judge; MiniCheck alone catches 57%.",
+    sub: "The weak spot. 65% with the judge; MiniCheck alone catches 56%.",
     before: "Epicureanism has also managed to adapt and blend with modern secular life",
     after: "Stoicism has also managed to adapt and blend with modern secular life",
     changed: ["Epicureanism", "Stoicism"],
@@ -223,9 +223,9 @@ export const EDITS = [
     id: "multi_source",
     title: "Two claims joined, cited [1][2]",
     n: 100,
-    headline: "83%",
+    headline: "82%",
     caption: "correctly supported by reading both sources",
-    sub: "No single source ever passed one on its own.",
+    sub: "The ensemble never passed one on a single source.",
     before: "Claim A [1]. Claim B [2].",
     after: "Claim A and claim B [1][2].",
     changed: [],
@@ -242,12 +242,12 @@ export const EDIT_TABLE: {
   swap: string;
   multi: string;
 }[] = [
-  { verifier: "ensemble", pass: "73-76%", wrongNumber: "100%", absent: "87%", absentEntity: "98%", swap: "35%", multi: "83%, 0% by one source" },
-  { verifier: "ensemble+judge", pass: "73-77%", wrongNumber: "100%", absent: "92%", absentEntity: "97%", swap: "64%", multi: "77%, 0% by one source" },
-  { verifier: "judge", pass: "75-80%", wrongNumber: "100%", absent: "95%", absentEntity: "97%", swap: "63%", multi: "78%, 3% by one source" },
-  { verifier: "minicheck", pass: "71-74%", wrongNumber: "92%", absent: "90%", absentEntity: "97%", swap: "57%", multi: "68%, 4% by one source" },
-  { verifier: "lettuce", pass: "68-72%", wrongNumber: "95%", absent: "82%", absentEntity: "97%", swap: "38%", multi: "86% (59 pairs), 0%" },
-  { verifier: "lexical", pass: "76-87%", wrongNumber: "100%", absent: "40%", absentEntity: "97%", swap: "1%", multi: "95%, 6% by one source" },
+  { verifier: "ensemble", pass: "73-75%", wrongNumber: "100%", absent: "87%", absentEntity: "97%", swap: "38%", multi: "82%, 0% by one source" },
+  { verifier: "ensemble+judge", pass: "74-76%", wrongNumber: "100%", absent: "96%", absentEntity: "97%", swap: "63%", multi: "82%, 0% by one source" },
+  { verifier: "judge", pass: "75-79%", wrongNumber: "99%", absent: "95%", absentEntity: "97%", swap: "65%", multi: "79%, 7% by one source" },
+  { verifier: "minicheck", pass: "71-74%", wrongNumber: "91%", absent: "89%", absentEntity: "97%", swap: "56%", multi: "69%, 4% by one source" },
+  { verifier: "lettuce", pass: "65-72%", wrongNumber: "93%", absent: "80%", absentEntity: "97%", swap: "35%", multi: "89% (62 pairs), 0%" },
+  { verifier: "lexical", pass: "76-84%", wrongNumber: "100%", absent: "38%", absentEntity: "97%", swap: "1%", multi: "98%, 6% by one source" },
 ];
 
 // Fresh 2026 benchmark: counts from evals/fresh/labels-claude.jsonl with the hand labels
@@ -271,7 +271,7 @@ export const FRESH_AGENTS: { name: string; model: string; counts: Record<FreshLa
 // This is the whole pipeline (fetching, retrieval, verifier), re-audited 3 and 4 November; README "Fresh 2026 benchmark".
 export const FRESH_UPHELD = { read: 554, agreement: 75, recall: 90, precision: 70 };
 
-// The verifier alone, on the same labels: 564 citations, fetched once and scored with upheld's passages, so its numbers
+// The verifier as shipped, name check included, on the same labels: 564 citations, fetched once and scored with upheld's passages, so its numbers
 // differ slightly from FRESH_UPHELD (554, whole pipeline). Label which set a figure comes from wherever it appears.
 // Columns from the README's Fresh 2026 table; time and memory from its "Speed" note and the MCP section.
 export const FRESH_VERIFIED_CITATIONS = 564;
@@ -288,10 +288,19 @@ export const FRESH_VERIFIERS: {
     verifier: "ensemble",
     passages: 3,
     agreement: 76,
-    badFlagged: 91,
-    goodFlagged: 38,
+    badFlagged: 92,
+    goodFlagged: 40,
     time: "0.3–1 s per claim per source, on an M5 Pro",
     memory: "about 4 GB, loaded",
+  },
+  {
+    verifier: "lexical",
+    passages: 3,
+    agreement: 73,
+    badFlagged: 82,
+    goodFlagged: 36,
+    time: "instant",
+    memory: "no models to download",
   },
   {
     verifier: "judge",
