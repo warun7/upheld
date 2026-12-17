@@ -45,6 +45,32 @@ def test_verdicts_across_failure_modes():
     assert {s.id: s.status for s in report.sources} == {"1": LinkStatus.PROVIDED, "2": LinkStatus.PROVIDED, "9": LinkStatus.MISSING}
 
 
+class NamesListed(LexicalVerifier):
+    missing_names_fail = False  # as with the judge
+
+
+def test_a_missing_name_is_listed_but_passes_when_the_verifier_reads_names():
+    sources = [
+        Source(id="1", text="The drug reduced body weight by 20.9% over 72 weeks in the trial."),
+        Source(id="2", text="Recipes for bread."),
+    ]
+    claim = "Ozempic reduced body weight by 20.9% over 72 weeks"
+
+    def verdict(verifier, marker="[1]"):
+        report = asyncio.run(run_audit(AuditRequest(answer=f"{claim} {marker}.", sources=sources), verifier, fetch=False))
+        return report.claims[0]
+
+    assert verdict(LexicalVerifier()).verdict == Verdict.WRONG_ENTITY
+    listed = verdict(NamesListed())
+    assert listed.verdict == Verdict.SUPPORTED and listed.checks[0].missing_entities == ["Ozempic"]
+    # Sending a reader to another source still takes one that mentions the name.
+    sources.append(Source(id="3", text="Flour, water and salt."))
+    moved = asyncio.run(
+        run_audit(AuditRequest(answer=f"{claim} [2]. The trial ran for 72 weeks [1].", sources=sources), NamesListed(), fetch=False)
+    ).claims[0]
+    assert moved.verdict == Verdict.UNSUPPORTED and moved.supported_by == []
+
+
 def test_claim_supported_only_by_combining_sources():
     report = audit("Marie Curie won the Nobel Prize in Physics in 1903 and in Chemistry in 1911 [3][4].")
     claim = report.claims[0]

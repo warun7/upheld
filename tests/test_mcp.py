@@ -56,6 +56,22 @@ def test_lists_two_read_only_tools():
         assert tool.annotations.read_only_hint and tool.description
 
 
+def test_a_supported_claim_with_a_name_the_source_lacks_is_listed():
+    from upheld.mcp_server import compact
+    from upheld.models import AuditRequest, Source
+    from upheld.pipeline import run_audit
+    from upheld.verify import LexicalVerifier
+
+    verifier = LexicalVerifier()
+    verifier.missing_names_fail = False  # as with the judge
+    sources = [Source(id="1", text="The drug reduced body weight by 20.9% over 72 weeks."), Source(id="2", text=EIFFEL)]
+    answer = "Ozempic reduced body weight by 20.9% over 72 weeks [1]. The Eiffel Tower is 330 metres tall [2]."
+    result = compact(asyncio.run(run_audit(AuditRequest(answer=answer, sources=sources), verifier, fetch=False)))
+    assert result["problems"] == []
+    [listed] = result["names_to_check"]
+    assert listed["cited"] == ["1"] and listed["not_in_source"] == ["Ozempic"]
+
+
 def test_audit_citations_reports_what_isnt_supported():
     result = call(server(), "audit_citations", {"answer": ANSWER, "sources": [{"id": "1", "text": EIFFEL}]})
     assert not result.is_error

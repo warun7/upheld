@@ -33,6 +33,9 @@ class Verifier(Protocol):
     name: str
     threshold: float  # a claim is supported when score >= threshold
     top_k: int  # evidence passages retrieved per claim from each source
+    # Optional, True when absent. Whether a claim it passes still fails, as wrong_entity, when the source never
+    # mentions a name in it. False for the judge, which reads names well enough that this fails more good claims than bad.
+    missing_names_fail: bool
 
     def check(
         self, answer: str, claims: list[tuple[int, int]], passages: list[str], question: str | None = None
@@ -59,6 +62,7 @@ class LexicalVerifier:
     """
 
     top_k = 3
+    missing_names_fail = True
 
     THRESHOLD = 0.56  # picked on the AttributionBench dev split, like every published number for it
 
@@ -107,6 +111,7 @@ class LettuceVerifier:
     """
 
     top_k = 3
+    missing_names_fail = True
     DEFAULT_MODEL = "KRLabsOrg/lettucedect-base-modernbert-en-v1"
 
     def __init__(self, model_path: str = DEFAULT_MODEL, threshold: float = 0.5, device: str | None = None):
@@ -161,6 +166,7 @@ class MiniCheckVerifier:
     """
 
     top_k = 3
+    missing_names_fail = True
     DEFAULT_MODEL = "lytang/MiniCheck-Flan-T5-Large"
     CHUNK_WORDS = 500
     MAX_TOKENS = 2048
@@ -227,6 +233,7 @@ class GraniteJudgeVerifier:
     """
 
     top_k = 3
+    missing_names_fail = False
     GGUF_REPO = "ibm-granite/granite-guardian-3.3-8b-GGUF"
     GGUF_FILE = "granite-guardian-3.3-8b-Q8_0.gguf"
     TOKENIZER = "ibm-granite/granite-guardian-3.3-8b"  # its chat template, which llama.cpp can't render with documents
@@ -338,6 +345,7 @@ class EnsembleVerifier:
         self.weights, self.bias = (self.JUDGE_WEIGHTS, self.JUDGE_BIAS) if with_judge else (self.WEIGHTS, self.BIAS)
         self.threshold = threshold if threshold is not None else self.JUDGE_THRESHOLD if with_judge else self.THRESHOLD
         self.top_k = self.JUDGE_TOP_K if with_judge else self.TOP_K
+        self.missing_names_fail = not with_judge
         self.name = f"ensemble:{'+'.join(self.members)}@{self.threshold}"
 
     def check(
