@@ -4,6 +4,7 @@ import { FinalCta, Install, Limits } from "./sections/Closing";
 import { Hero } from "./sections/Hero";
 import { HowItWorks, Problem, Verdicts } from "./sections/Story";
 import { Report } from "./sections/Report";
+import { TryIt } from "./sections/TryIt";
 import { mount } from "./mount";
 import "./fonts.css";
 import "./styles.css";
@@ -16,6 +17,7 @@ export function Landing() {
         <Hero />
         <Problem />
         <Report />
+        <TryIt />
         <HowItWorks />
         <Verdicts />
         <Quality />

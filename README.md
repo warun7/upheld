@@ -22,10 +22,10 @@ One engine, several ways in. They all call the same `run_audit()`.
 | **CLI** (`upheld audit`) | Spot-checking an answer copied from an AI search tool, or a provider's response saved as JSON. | Working |
 | **MCP server** (`upheld mcp`) | AI agents: Claude Code, Cursor, Codex or any MCP client checks the citations in an answer it drafted before showing it, or one claim against one page while it researches. See [From an AI agent, over MCP](#from-an-ai-agent-over-mcp). | Working |
 | **HTTP API** (`pip install "upheld[api]"`, then `upheld serve`) | RAG builders: audit your pipeline's outputs in CI or as a guardrail before showing an answer, from any language. `POST /audit/{provider}` takes a provider's response as it is. Also the reward server for phase 2. | Working |
-| **Website** ([upheld.varunsg.com](https://upheld.varunsg.com)) | Anyone deciding whether to trust it: two real `upheld audit --json` reports to step through, the measured accuracy with its false-alarm rate, and a setup guide for each of the surfaces above. Static, no backend. | Live |
+| **Website** ([upheld.varunsg.com](https://upheld.varunsg.com)) | Anyone deciding whether to trust it: two real `upheld audit --json` reports to step through, a demo to try on your own answer, the measured accuracy with its false-alarm rate, and a setup guide for each of the surfaces above. Static, no backend. | Live |
 | **Browser extension** | Overlays verdicts directly on AI search answers. Calls the hosted API. Most visible, but brittle (each site's page structure changes). | Later |
 
-The site is static; a hosted playground would need a model server and isn't deployed.
+The site is static. Its demo runs on a free Hugging Face GPU, as the Space [warun7/upheld](https://huggingface.co/spaces/warun7/upheld), built from `space/`.
 
 ## What it reports
 
@@ -557,7 +557,7 @@ The labels in `labels-claude.jsonl` came from Claude subagents given `labeling-g
 - ~~pytest helper and GitHub Action~~ done: `upheld.testing.assert_supported`, and `uses: warun7/upheld` with annotations, a job summary and HTML reports
 - ~~Shareable reports and CI exit codes~~ done: `--html` writes the report viewer as one offline HTML file, and `--fail-on` makes a flagged claim fail the command
 - ~~Where a claim came from~~ done: a cited claim that fails is checked against the pages the provider's search returned but the answer doesn't cite, and each passage links to its sentence on the page
-- ~~Web app~~ done: a static site in `web/` at [upheld.varunsg.com](https://upheld.varunsg.com), with two real reports to step through, the benchmarks and a setup guide. No playground: that needs a model server. Next: a browser extension
+- ~~Web app~~ done: a static site in `web/` at [upheld.varunsg.com](https://upheld.varunsg.com), with two real reports to step through, a demo on a Hugging Face Space, the benchmarks and a setup guide. Next: a browser extension
 
 **Phase 2: train a search agent to cite honestly**
 - Qwen3-4B + LoRA, GRPO, BM25 over Wikipedia, NQ + HotpotQA

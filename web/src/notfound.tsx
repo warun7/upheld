@@ -31,7 +31,8 @@ const slug = (s: string) =>
 // These two tables add the only things the source cannot know: search synonyms, and the couple of names this page
 // prefers to the nav's.
 const SECTION_NOTES: Partial<Record<string, { title?: string; keys: string[] }>> = {
-  report: { title: "Real reports", keys: ["reports", "example", "examples", "demo", "playground"] },
+  report: { title: "Real reports", keys: ["reports", "example", "examples"] },
+  try: { title: "Try it in your browser", keys: ["demo", "playground", "try-it"] },
   how: { keys: ["how-it-works"] },
   quality: { keys: ["benchmark", "benchmarks", "evals", "accuracy"] },
   limits: { keys: ["limitations"] },
