@@ -357,7 +357,7 @@ def test_search_answer_holds_up():
         to the job page. It runs on Linux and macOS runners.
       </p>
       <Code label="yaml">{`- uses: actions/checkout@v7
-- uses: warun7/upheld@v0.6.0
+- uses: warun7/upheld@v0.8.0
   with:
     files: |
       answers/**/*.md
