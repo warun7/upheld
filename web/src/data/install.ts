@@ -2,7 +2,11 @@
 // Every fact is from the root README.md. The verifier numbers are in benchmarks.ts (FRESH_VERIFIERS).
 
 export const SNIPPETS = {
-  CLI: `pip install "upheld[models]"
+  CLI: `# try it first: no models to download, no GPU
+uvx upheld audit answer.md --verifier lexical
+
+# the full check
+pip install "upheld[models]"
 
 # an answer with [1]-style markers and a reference list
 upheld audit answer.md
@@ -36,7 +40,7 @@ export const PATHS: { tab: SnippetTab; name: string; text: string[] }[] = [
     tab: "CLI",
     name: "Check one answer",
     text: [
-      "Save the answer as answer.md, with its reference list at the end, and run the first line. The first run downloads about 4 GB of models into ~/.cache/huggingface, which takes minutes. Later runs take seconds.",
+      "Save the answer as answer.md, with its reference list at the end, and run the first line. It checks words, numbers and names, with no models. The full check downloads about 4 GB of models into ~/.cache/huggingface on its first run, which takes minutes. Later runs take seconds.",
       "It prints the verifier and the retrieval it used, then how many cited claims are supported, then a table with one row per claim: its verdict, its score, and the words the source doesn't back. A second table lists the sources and their status.",
     ],
   },
@@ -82,7 +86,7 @@ export const BROKEN: [string, string][] = [
   ],
   ["The judge runs out of memory.", "It needs about 9 GB of free memory. Pass --verifier ensemble instead."],
   [
-    "You used --verifier lexical --retrieval bm25.",
-    "It needs no models and is instant, but it's much weaker: it checks word overlap. Use it when you can't spare the memory or the download.",
+    "You used --verifier lexical, or a plain install.",
+    "It needs no models and is instant, but it only checks word overlap, numbers and missing names. On the 2026 citations it caught 82% of bad ones against the ensemble's 92%, and it misses most facts pinned on the wrong name.",
   ],
 ];

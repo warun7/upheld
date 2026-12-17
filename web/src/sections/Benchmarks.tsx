@@ -323,8 +323,8 @@ const NOTES = [
     body: "Long, expert-written claims score 57.8, or 59.3 with the judge, level with GPT-4's 59.2. Every model in the paper stays under 62.",
   },
   {
-    title: "The entity check costs 2 points",
-    body: "It false-alarms on 6% of supported claims, mostly names written differently. It stays on because it catches 98% of names the source never mentions.",
+    title: "The entity check costs the ensemble 2 points",
+    body: "A name written differently can fail a good claim. It stays on for the ensemble because it lifts catches of names the source never mentions from 87% to 97%. With the judge, a missing name is only listed.",
   },
 ];
 
@@ -474,7 +474,7 @@ export function EditedClaims() {
         ))}
       </div>
       <div className="border-t border-line">
-        <Disclosure label="All four verifiers">
+        <Disclosure label="All six verifiers">
           <table className="w-full min-w-[48rem] text-left text-sm">
             <thead className="text-xs text-ink-3">
               <tr>
@@ -522,7 +522,7 @@ const FRESH_NOTES = [
   },
   {
     title: "A first filter, not the final word",
-    body: "Whole pipeline: upheld misses few bad citations, but about 3 in 10 flags are false alarms. Block pages are now reported unreadable. Verifier alone, the opt-in LLM judge, reading 10 passages per claim, halves false alarms on good citations: 38% to 18%.",
+    body: "Whole pipeline: upheld misses few bad citations, but about 3 in 10 flags are false alarms. Block pages are now reported unreadable. Verifier alone, the opt-in LLM judge, reading 10 passages per claim, halves false alarms on good citations: 40% to 18%.",
   },
   {
     title: "Labeled by Claude, checked by GPT and Gemini",
