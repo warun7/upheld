@@ -1,0 +1,9 @@
+# gradio and spaces are left out on purpose: the Space installs its own versions (gradio's comes from sdk_version in README.md).
+# upheld stays below 0.9 because app.py hands run_audit its pages by replacing a function inside upheld.pipeline.
+upheld[models]>=0.8.0,<0.9
+# The newest PyTorch that ZeroGPU supports. Without this, pip could install a later one that it doesn't.
+torch==2.13.0
+# The version upheld's published accuracy was measured with. Left to itself, pip picked 0.1.7 here, which scores some claims differently.
+lettucedetect==0.2.3
+# From 2.16 on, pydantic-settings (which gradio[mcp] installs) wants a newer python-dotenv than lettucedetect allows.
+pydantic-settings<2.16
