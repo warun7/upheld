@@ -44,4 +44,4 @@ The site is static, so it costs nothing to host.
 
 Every push to `main` redeploys it.
 
-The site is static; a hosted playground would need a model server and isn't deployed.
+The site is static. Its demo section embeds the Hugging Face Space [warun7/upheld](https://huggingface.co/spaces/warun7/upheld), which is deployed separately from `space/` (see its README).

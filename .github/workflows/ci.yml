@@ -91,7 +91,7 @@ jobs:
           test -f dist/404.html
           test ! -e dist/app
           # No playground page. The word survives in the 404 page's search keys, which point /playground at the
-          # real reports on purpose, so this checks the pages rather than every byte of the build.
+          # demo section on purpose, so this checks the pages rather than every byte of the build.
           ! grep -rl "playground" dist --include="*.html"
       # upheld audit --html fills in src/upheld/report.html, which this build writes. The committed copy must match it.
       - name: The packaged report template is up to date

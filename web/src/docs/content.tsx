@@ -51,8 +51,9 @@ const overview: DocPage = {
         ]}
       />
       <Note>
-        There's no hosted version: you run upheld on your own machine. It needs no API key and sends nothing
-        anywhere except requests for the cited pages (and the Wayback Machine, for pages that are dead or can't be read).
+        You run upheld on your own machine. It needs no API key and sends nothing anywhere except requests for the cited
+        pages (and the Wayback Machine, for pages that are dead or can't be read). The{" "}
+        <A href="/#try">demo on this site</A> is the exception: it runs on Hugging Face's servers.
       </Note>
     </>
   ),

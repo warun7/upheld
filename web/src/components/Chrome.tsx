@@ -64,6 +64,7 @@ export function ThemeToggle() {
 
 const LINKS = [
   { id: "report", label: "Report" },
+  { id: "try", label: "Try it" },
   { id: "how", label: "How it works" },
   { id: "quality", label: "Quality" },
   { id: "limits", label: "Limitations" },
