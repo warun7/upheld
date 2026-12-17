@@ -155,3 +155,29 @@ def test_auto_picks_the_judge_only_when_it_can_run_well(monkeypatch):
 
 def test_missing_entities_matches_a_possessive_in_the_source():
     assert missing_entities("The entrance to the World's Fair.", "the entrance to the world's fair.") == []
+
+
+def test_missing_entities_accepts_the_ways_a_page_writes_a_name():
+    def missing(claim, page):
+        return missing_entities(claim, page)
+
+    assert missing("The planet was seen by JWST.", "Data from the James Webb Space Telescope shows it.") == []
+    assert missing("The World Health Organization set the limit.", "WHO set the limit.") == []
+    assert missing("A ban in the United Kingdom followed.", "The UK banned it.") == []
+    assert missing("Levels of CO2 rose.", "Levels of CO₂ rose.") == []
+    assert missing("In the Clarity AD trial it slowed decline.", "The CLARITY-AD trial found slower decline.") == []
+    # Not every acronym or long name is excused: the words have to be there.
+    assert missing("The planet was seen by JWST.", "Data from the Hubble Space Telescope shows it.") == ["JWST"]
+    assert missing("The World Health Organization set the limit.", "Who set the limit? The EPA.") == ["World Health Organization"]
+    assert missing("It cut Vitamin D levels.", "I'd say vitamins fell.") == ["Vitamin D"]
+
+
+def test_named_entities_leaves_out_figures_and_sentence_openers():
+    assert named_entities("Bleeding rose with aspirin (HR 1.3, 95% CI 28.8-40.1).") == []
+    assert named_entities("The top fine is EUR 35 million.") == []
+    assert named_entities("Worldwide share was Android 72.36% and iOS 27.61%.") == ["Android"]
+    assert named_entities("In 2022 CDC data, 6.9% had it.") == ["CDC"]
+    assert named_entities("Consequently, demand fell.") == []
+    assert named_entities("Retrieval-augmented generation adds a search step.") == []
+    # Numbers that are part of a name stay.
+    assert named_entities("It runs on Windows 11 and passed STEP 1 in 2021.") == ["Windows 11", "STEP 1"]

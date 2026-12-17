@@ -181,8 +181,8 @@ def make_server(
         wrong_entity (a name in the claim isn't in the source); misattributed (what it cites doesn't back it, but another
         source in the answer, or a page its search returned, does: supported_by says which); source_missing (no such source
         listed, or a dead URL that was never archived); unverifiable (the page couldn't be read, live or archived); uncited
-        (a factual sentence with no citation). Pages that can't be read live are read from the Wayback Machine, and the
-        note says so. passage_link opens the page at the closest passage, highlighted, to show the user.
+        (a factual sentence with no citation). names_to_check lists supported claims with a name their source never
+        mentions. Pages that can't be read live are read from the Wayback Machine, and the note says so. passage_link opens the page at the closest passage, highlighted, to show the user.
         """
         if (answer is None) == (response is None):
             raise ToolError("give either answer (with its sources) or response")
@@ -243,9 +243,24 @@ def compact(report: AuditReport, full_report: bool = False) -> dict[str, Any]:
         "verifier": report.verifier,
         "retrieval": report.retrieval,
     }
+    if unnamed := [_names_to_check(c) for c in report.claims if _missing_names(c)]:
+        result["names_to_check"] = unnamed
     if full_report:
         result["report"] = report.model_dump(mode="json")
     return result
+
+
+def _missing_names(claim: ClaimResult) -> list[str]:
+    """Names in a supported claim that none of the sources backing it mention."""
+    if claim.verdict != Verdict.SUPPORTED:
+        return []
+    backing = [c for c in claim.checks if c.verdict == Verdict.SUPPORTED]
+    backing = backing or [c for c in claim.checks if c.support_score is not None]  # supported only by its sources combined
+    return sorted(set.intersection(*(set(c.missing_entities) for c in backing))) if backing else []
+
+
+def _names_to_check(claim: ClaimResult) -> dict[str, Any]:
+    return {"claim": claim.text, "cited": claim.cited, "not_in_source": _missing_names(claim)}
 
 
 def _problem(claim: ClaimResult, sources: dict[str, SourceReport]) -> dict[str, Any]:

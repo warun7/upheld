@@ -183,7 +183,8 @@ def _find_other_support(
             scored = verifier.check(answer, [ranges[i] for i in batch], passages, question)
             for i, score in zip(batch, scored):
                 check = _citation_check(source_id, claims[i].text, pages[source_id], score, found[i], verifier)
-                if check.verdict == Verdict.SUPPORTED:
+                # Pointing at another source takes more than not failing it: it has to mention every name too.
+                if check.verdict == Verdict.SUPPORTED and not check.missing_entities:
                     results[i].supported_by.append(check)
 
     for result in results:
@@ -261,6 +262,11 @@ def _precheck(fetched: FetchedSource | None, source_id: str) -> CitationCheck | 
     return None
 
 
+def _names_fail(verifier: Verifier) -> bool:
+    """Whether a name the source never mentions fails a claim the verifier passes, or is only listed on the check."""
+    return getattr(verifier, "missing_names_fail", True)
+
+
 def _citation_check(
     source_id: str, claim: str, source: FetchedSource, result: SupportResult, passages: list[tuple[str, float]], verifier: Verifier
 ) -> CitationCheck:
@@ -270,7 +276,7 @@ def _citation_check(
     mismatched = unit_mismatches(claim, "\n".join(p for p, _ in passages), source.text)
     if result.score < verifier.threshold or mismatched:
         verdict = Verdict.UNSUPPORTED
-    elif missing:
+    elif missing and _names_fail(verifier):
         verdict = Verdict.WRONG_ENTITY
     else:
         verdict = Verdict.SUPPORTED
@@ -314,7 +320,7 @@ def _claim_verdict(
         passages = [p for source_id in readable for p, _ in indexes[source_id].search(claim, 2)]
         [joint] = verifier.check(answer, [claim_range], passages, question)
         combined_text = "\n".join(loaded[source_id].text for source_id in readable)
-        if joint.score >= verifier.threshold and not missing_entities(claim, combined_text):
+        if joint.score >= verifier.threshold and not (_names_fail(verifier) and missing_entities(claim, combined_text)):
             return Verdict.SUPPORTED, "supported only when the cited sources are combined"
 
     for verdict in (Verdict.UNVERIFIABLE, Verdict.WRONG_ENTITY, Verdict.UNSUPPORTED, Verdict.SOURCE_MISSING):

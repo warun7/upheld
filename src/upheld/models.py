@@ -58,7 +58,9 @@ class LinkStatus(StrEnum):
 class Verdict(StrEnum):
     SUPPORTED = "supported"
     UNSUPPORTED = "unsupported"
-    WRONG_ENTITY = "wrong_entity"  # evidence reads as supporting, but a named entity in the claim is absent from the source
+    # Evidence reads as supporting, but a named entity in the claim is absent from the source. With the judge this is
+    # only listed in missing_entities, and the claim stays supported.
+    WRONG_ENTITY = "wrong_entity"
     MISATTRIBUTED = "misattributed"  # what it cites doesn't back it, but another source the answer cites, or its search found, does
     SOURCE_MISSING = "source_missing"  # cited source doesn't exist or isn't listed
     UNVERIFIABLE = "unverifiable"  # source exists but its text couldn't be read
@@ -88,7 +90,9 @@ class CitationCheck(BaseModel):
     verdict: Verdict
     support_score: float | None = Field(default=None, description="Verifier's estimate that the claim is supported, 0-1.")
     unsupported_spans: list[Span] = Field(default_factory=list, description="Character spans within the claim text.")
-    missing_entities: list[str] = Field(default_factory=list)
+    missing_entities: list[str] = Field(
+        default_factory=list, description="Names in the claim that appear nowhere in the source. Can be set on a supported claim: worth a look."
+    )
     evidence: list[Evidence] = Field(default_factory=list)
     note: str | None = None
 
